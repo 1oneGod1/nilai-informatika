@@ -13,7 +13,7 @@ const CONFIG = {
       "Create one simple interaction and test the visitor experience.",
       "Explain your code, credit asset sources, and document revisions."
     ],
-    "finalTask": "One clearly themed diorama in the BSD Sandbox that uses shapes, textures, lighting, a third-party model, and one interaction, submitted with its theme, feature list, and asset source notes.",
+    "finalTask": "One clearly themed diorama in the BSD Sandbox that uses shapes, textures, lighting, and a third-party model, submitted with its theme, feature list, and asset source notes.",
     "stages": [
       [
         "1–2",
@@ -906,10 +906,10 @@ const LESSONS = [
       "Final Project: Diorama",
       "Sandbox"
     ],
-    "scope": "One independent diorama that uses lessons 1–5. Work on it until your teacher’s deadline.",
+    "scope": "One independent diorama using topics through third-party models. Animation, sound effects, and additional interaction are not required. Work on it until your teacher’s deadline.",
     "goals": [
       "Decide on a theme and what visitors will do.",
-      "Build the diorama in Sandbox using shapes, textures, lighting, models, and interaction.",
+      "Build the diorama in Sandbox using shapes, textures, lighting, and third-party models.",
       "Check that every feature works, then submit the final version."
     ],
     "concepts": [
@@ -919,7 +919,7 @@ const LESSONS = [
       ],
       [
         "Build the minimum version",
-        "Prioritize a combined model, textures, lighting, and one interaction. Add extras after the minimum version works."
+        "Prioritize a combined model, textures, lighting, and one third-party model. Add extras after the minimum version works."
       ],
       [
         "Plans can develop",
@@ -930,11 +930,11 @@ const LESSONS = [
         "Add one feature, run it, and check the result before adding the next. Problems are easier to find when changes are small."
       ]
     ],
-    "code": "Short plan:\nTheme: ____________________\nVisitors will: ____________________\nMy own model: ____________________\nMain interaction: ____________________\nAssets and sources: ____________________",
+    "code": "Short plan:\nTheme: ____________________\nVisitors will: ____________________\nMy own model: ____________________\nMain visual feature: ____________________\nAssets and sources: ____________________",
     "challenge": "",
     "evidence": "Final diorama in Sandbox + theme and feature list + asset source notes.",
     "submitEvidence": "BSD link to the final diorama + theme and what visitors do + feature list + third-party asset sources (if any).",
-    "submitExample": "Example: Theme: school garden. Visitors gaze at plants to see their names. Features: plants made of boxes and spheres, a textured path, evening light, a Poly Pizza tree model (Tree by Kenney, CC0), and a gaze interaction.",
+    "submitExample": "Example: Theme: school garden. Visitors can see the plants and follow the garden path. Features: plants made of boxes and spheres, a textured path, evening light, a Poly Pizza tree model (Tree by Kenney, CC0).",
     "summary": [
       "A diorama starts from a theme and a visitor action.",
       "Finish the minimum features first, extras later.",
@@ -1037,15 +1037,15 @@ const LESSONS = [
       "Lesson 1–5 projects may be used as references, then adapted to the student’s theme."
     ],
     "preparation": "Share the final-project rubric early, with an example of asset source notes. Decide whether work is individual or in groups; understanding is still checked per student.",
-    "minimumTarget": "A clearly themed diorama with a composite object, texture, lighting, one third-party model, and one working interaction.",
+    "minimumTarget": "A clearly themed diorama with a composite object, texture, lighting (optional fog), and one third-party model.",
     "support": "Cut features that do not support the theme. For group work, record each student’s contribution.",
     "exitQuestion": "Name one visitor action in your diorama and the feature that supports it.",
     "exitExpected": "Theme, visitor action, and features are connected; asset sources are recorded.",
     "brief": {
-      "mainGoal": "Create one clearly themed VR diorama in the BSD Sandbox using lessons 1–5, then submit the final version.",
+      "mainGoal": "Create one clearly themed VR diorama in the BSD Sandbox using topics through third-party models, then submit the final version.",
       "material": [
         "A diorama is a small world that communicates a theme or experience. Start from the visitor: what will they see or do?",
-        "The minimum version includes your own composite object, texture, lighting, one third-party model with its source recorded, and one interaction. Extra features come after everything works."
+        "The minimum version includes your own composite object, texture, lighting, one third-party model with its source recorded. Extra features come after everything works."
       ],
       "why": "The final project shows that you can use everything you learned to create your own work.",
       "tasks": [
@@ -1065,7 +1065,7 @@ const LESSONS = [
         "practice": "Choose a theme that values creation and plan responsible use of time and assets.",
         "question": "What would your diorama help visitors understand or care about?"
       },
-      "teacherScript": "From today you will work on the final project: your own VR diorama. Decide on a theme and what visitors will do, then build it in Sandbox using the shapes, textures, lighting, models, and interaction we have learned. Submit the link to your final version with the form before the deadline. Caring for creation helps us use time and assets responsibly."
+      "teacherScript": "From today you will work on the final project: your own VR diorama. Decide on a theme and what visitors will do, then build it in Sandbox using the shapes, textures, lighting, and third-party models. Submit the link to your final version with the form before the deadline. Caring for creation helps us use time and assets responsibly."
     }
   }
 ];
@@ -1094,10 +1094,10 @@ const RUBRIC = [
     "name": "Design & user experience",
     "max": 15,
     "descriptors": [
-      "The theme, layout, or interaction is difficult to understand.",
+      "The theme, layout, or visuals are difficult to understand.",
       "The theme is emerging; some parts confuse users.",
-      "The theme is clear; the layout and interaction are generally understandable.",
-      "The theme, layout, visuals, and interaction support a clear experience."
+      "The theme is clear; the layout and visuals are generally understandable.",
+      "The theme, layout and visuals support a clear experience."
     ]
   },
   {
@@ -1164,7 +1164,7 @@ const CLASSROOM_TASKS = [
   {
     "steps": [
       "Open Final Project: Diorama in BSD. Choose a theme and decide one thing visitors will do.",
-      "List the minimum features: composite shapes, texture & lighting, one third-party model, and one interaction.",
+      "List the minimum features: composite shapes, texture & lighting (optional fog), and one third-party model.",
       "Build your diorama in the BSD Sandbox. Run it every time you add a feature.",
       "Make sure every feature works, record your asset sources, then save the final version.",
       "Submit the link to your final diorama with the form below."

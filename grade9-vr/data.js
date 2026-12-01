@@ -13,7 +13,7 @@ const CONFIG = {
       "Membuat satu interaksi sederhana dan menguji pengalaman pengunjung.",
       "Menjelaskan kode, mencatat sumber aset, dan menunjukkan bukti revisi."
     ],
-    "finalTask": "Satu diorama bertema jelas di Sandbox BSD yang memakai bentuk, tekstur, cahaya, model pihak ketiga, dan satu interaksi, dikumpulkan bersama tema, daftar fitur, dan catatan sumber aset.",
+    "finalTask": "Satu diorama bertema jelas di Sandbox BSD yang memakai bentuk, tekstur, cahaya, dan model pihak ketiga, dikumpulkan bersama tema, daftar fitur, dan catatan sumber aset.",
     "stages": [
       [
         "1–2",
@@ -906,10 +906,10 @@ const LESSONS = [
       "Final Project: Diorama",
       "Sandbox"
     ],
-    "scope": "Satu diorama mandiri yang memakai materi pertemuan 1–5. Dikerjakan sampai batas waktu dari guru.",
+    "scope": "Satu diorama mandiri yang mencakup materi sampai model pihak ketiga. Animasi, efek suara, dan interaksi tambahan tidak wajib. Dikerjakan sampai batas waktu dari guru.",
     "goals": [
       "Menentukan tema dan apa yang dilakukan pengunjung.",
-      "Membangun diorama di Sandbox memakai bentuk, tekstur, cahaya, model, dan interaksi.",
+      "Membangun diorama di Sandbox memakai bentuk, tekstur, cahaya, dan model pihak ketiga.",
       "Memeriksa semua fitur berjalan, lalu mengumpulkan versi final."
     ],
     "concepts": [
@@ -919,7 +919,7 @@ const LESSONS = [
       ],
       [
         "Bangun versi minimum",
-        "Utamakan objek gabungan, tekstur, pencahayaan, dan satu interaksi. Fitur tambahan dikerjakan setelah versi minimum berjalan."
+        "Utamakan objek gabungan, tekstur, pencahayaan, dan satu model pihak ketiga. Fitur tambahan dikerjakan setelah versi minimum berjalan."
       ],
       [
         "Rancangan boleh berkembang",
@@ -930,11 +930,11 @@ const LESSONS = [
         "Tambahkan satu fitur, jalankan, lalu periksa hasilnya sebelum menambah fitur berikutnya. Masalah lebih mudah ditemukan bila perubahannya kecil."
       ]
     ],
-    "code": "Rencana singkat:\nTema: ____________________\nPengunjung akan: ____________________\nObjek buatan sendiri: ____________________\nInteraksi utama: ____________________\nAset dan sumber: ____________________",
+    "code": "Rencana singkat:\nTema: ____________________\nPengunjung akan: ____________________\nObjek buatan sendiri: ____________________\nFitur visual utama: ____________________\nAset dan sumber: ____________________",
     "challenge": "",
     "evidence": "Diorama final di Sandbox + tema dan daftar fitur + catatan sumber aset.",
     "submitEvidence": "Tautan BSD diorama final + tema dan apa yang dilakukan pengunjung + daftar fitur + sumber aset pihak ketiga (jika ada).",
-    "submitExample": "Contoh: Tema: kebun sekolah. Pengunjung menatap tanaman untuk melihat namanya. Fitur: tanaman dari kotak dan bola, jalan bertekstur, cahaya sore, model pohon Poly Pizza (Tree oleh Kenney, CC0), dan interaksi gaze.",
+    "submitExample": "Contoh: Tema: kebun sekolah. Pengunjung melihat tanaman dan menyusuri jalur kebun. Fitur: tanaman dari kotak dan bola, jalan bertekstur, cahaya sore, model pohon Poly Pizza (Tree oleh Kenney, CC0).",
     "summary": [
       "Diorama dimulai dari tema dan tindakan pengunjung.",
       "Selesaikan fitur minimum dulu, tambahan belakangan.",
@@ -1037,15 +1037,15 @@ const LESSONS = [
       "Proyek pertemuan 1–5 boleh dipakai sebagai referensi, lalu diadaptasi ke tema sendiri."
     ],
     "preparation": "Bagikan rubrik project akhir sejak awal dan contoh catatan sumber aset. Tentukan apakah karya individu atau kelompok; pemahaman tetap diperiksa per siswa.",
-    "minimumTarget": "Diorama bertema jelas dengan objek gabungan, tekstur, cahaya, satu model pihak ketiga, dan satu interaksi yang berjalan.",
+    "minimumTarget": "Diorama bertema jelas dengan objek gabungan, tekstur, cahaya (fog opsional), dan satu model pihak ketiga.",
     "support": "Kurangi fitur yang tidak mendukung tema. Jika bekerja berkelompok, catat kontribusi tiap siswa.",
     "exitQuestion": "Sebut satu tindakan pengunjung di dioramamu dan fitur yang mendukungnya.",
     "exitExpected": "Tema, tindakan pengunjung, dan fitur saling terkait; sumber aset tercatat.",
     "brief": {
-      "mainGoal": "Membuat satu diorama VR bertema jelas di Sandbox BSD dengan materi pertemuan 1–5, lalu mengumpulkan versi final.",
+      "mainGoal": "Membuat satu diorama VR bertema jelas di Sandbox BSD dengan materi sampai model pihak ketiga, lalu mengumpulkan versi final.",
       "material": [
         "Diorama adalah dunia kecil yang menyampaikan tema atau pengalaman tertentu. Mulailah dari pengunjung: apa yang akan mereka lihat atau lakukan?",
-        "Versi minimum memuat objek gabungan buatan sendiri, tekstur, cahaya, satu model pihak ketiga dengan sumber yang dicatat, dan satu interaksi. Fitur tambahan dikerjakan setelah semuanya berjalan."
+        "Versi minimum memuat objek gabungan buatan sendiri, tekstur, cahaya, satu model pihak ketiga dengan sumber yang dicatat. Fitur tambahan dikerjakan setelah semuanya berjalan."
       ],
       "why": "Project akhir menunjukkan bahwa kamu bisa memakai seluruh materi untuk membuat karya sendiri.",
       "tasks": [
@@ -1065,7 +1065,7 @@ const LESSONS = [
         "practice": "Pilih tema yang menghargai ciptaan dan rencanakan penggunaan waktu serta aset secara bertanggung jawab.",
         "question": "Apa yang ingin kamu ajak pengunjung pahami atau pedulikan lewat tema diorama?"
       },
-      "teacherScript": "Mulai hari ini kalian mengerjakan project akhir: diorama VR milik sendiri. Tentukan tema dan apa yang dilakukan pengunjung, lalu bangun dioramanya di Sandbox memakai bentuk, tekstur, cahaya, model, dan interaksi yang sudah kita pelajari. Kirim tautan versi final lewat form sebelum batas waktu. Prinsip memelihara ciptaan membantu kita menggunakan waktu dan aset secara bertanggung jawab."
+      "teacherScript": "Mulai hari ini kalian mengerjakan project akhir: diorama VR milik sendiri. Tentukan tema dan apa yang dilakukan pengunjung, lalu bangun dioramanya di Sandbox memakai bentuk, tekstur, cahaya, dan model pihak ketiga. Kirim tautan versi final lewat form sebelum batas waktu. Prinsip memelihara ciptaan membantu kita menggunakan waktu dan aset secara bertanggung jawab."
     }
   }
 ];
@@ -1094,10 +1094,10 @@ const RUBRIC = [
     "name": "Desain & pengalaman pengguna",
     "max": 15,
     "descriptors": [
-      "Tema, tata letak, atau interaksi sulit dipahami.",
+      "Tema, tata letak, atau tampilan sulit dipahami.",
       "Tema mulai terlihat; beberapa bagian membingungkan pengguna.",
-      "Tema jelas; tata letak dan interaksi umumnya mudah dipahami.",
-      "Tema, tata letak, tampilan, dan interaksi mendukung pengalaman yang jelas."
+      "Tema jelas; tata letak dan tampilan umumnya mudah dipahami.",
+      "Tema, tata letak dan tampilan mendukung pengalaman yang jelas."
     ]
   },
   {
@@ -1164,7 +1164,7 @@ const CLASSROOM_TASKS = [
   {
     "steps": [
       "Buka Final Project: Diorama di BSD. Pilih tema dan tentukan satu hal yang dilakukan pengunjung.",
-      "Tulis daftar fitur minimum: bentuk gabungan, tekstur & cahaya, satu model pihak ketiga, dan satu interaksi.",
+      "Tulis daftar fitur minimum: bentuk gabungan, tekstur & cahaya (fog opsional), dan satu model pihak ketiga.",
       "Bangun dioramanya di Sandbox BSD. Jalankan setiap kali menambah fitur.",
       "Pastikan semua fitur berjalan, catat sumber aset, lalu simpan versi final.",
       "Kirim tautan diorama final lewat form di bawah."
