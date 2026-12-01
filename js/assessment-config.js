@@ -1478,7 +1478,7 @@ const G12_Q2_ASSESSMENTS = [
     id: "courseCompletion",
     number: "03",
     title: "Penyelesaian course BSD",
-    subtitle: "Guided project BSD bagian 2–8 (Review s.d. Database) · bobot 20% (F3)",
+    subtitle: "Guided project BSD bagian 2–8 · F3: 80% ketuntasan + 20% kuis (jika lima kuis selesai) · bobot 20% (F3)",
     type: "Formatif",
     weight: 20,
     color: "#f0b81b",
@@ -1978,6 +1978,7 @@ const G12_COURSES = {
     weightedFormativeGroups: true,
     summativeAssessmentIds: G12_Q2_ASSESSMENTS.map((assessment) => assessment.id),
     retiredAssessmentIds: ["summativeMiniWebApp"],
+    bsdUnderstandingWeight: 0.2,
     assessments: G12_Q2_ASSESSMENTS,
     finalQuiz: null,
   },
@@ -2118,8 +2119,25 @@ function dcDraftFromStored(stored, quarter = 1, grade = 9, courseOverride = null
       }));
     }
   }
+  if (course.bsdUnderstandingWeight && stored.courseId === course.id && stored.bsdUnderstanding) {
+    draft.bsdUnderstanding = JSON.parse(JSON.stringify(stored.bsdUnderstanding));
+  }
   draft.quizNote = String(stored.quizNote || "");
   return draft;
+}
+
+// Each of the five BSD quizzes contributes equally within the quiz score.
+const G12_BSD_QUIZ_LENGTHS = Object.freeze({css:4, mediaQueries:2, bootstrap:3, javascript:6, database:2});
+function dcG12BsdQuizAverage(results) {
+  const quizzes = Object.entries(G12_BSD_QUIZ_LENGTHS);
+  let total = 0;
+  for (const [id, count] of quizzes) {
+    const result = results?.[id];
+    if (result?.status !== "completed" || result.total !== count ||
+        !Number.isInteger(result.correct) || result.correct < 0 || result.correct > count) return null;
+    total += result.correct / count;
+  }
+  return total * 100 / quizzes.length;
 }
 
 function dcCalculateSummary(draft, quarter = 1, grade = 9, courseOverride = null) {
@@ -2149,10 +2167,17 @@ function dcCalculateSummary(draft, quarter = 1, grade = 9, courseOverride = null
         )
       : 0;
     const scoreCap = Number(assessment.scoreCapWithoutBonus);
-    const raw =
+    let raw =
       Number.isFinite(scoreCap) && bonusScore === 0
         ? Math.min(rawBeforePolicy, scoreCap)
         : rawBeforePolicy;
+    if (course.bsdUnderstandingWeight && assessment.id === "courseCompletion") {
+      const quizAverage = dcG12BsdQuizAverage(draft.bsdUnderstanding);
+      if (quizAverage !== null) {
+        const w = course.bsdUnderstandingWeight;
+        raw = Number((raw * (1 - w) + quizAverage * w).toFixed(2));
+      }
+    }
     const contribution = (raw * assessment.weight) / 100;
     rawScores[assessment.id] = raw;
     contributions[assessment.id] = contribution;
@@ -2200,6 +2225,9 @@ function dcBuildStoredRecord(draft, quarter, updatedBy, grade = 9) {
     updatedAt: Date.now(),
     updatedBy: String(updatedBy || ""),
   };
+  if (course?.bsdUnderstandingWeight && draft.bsdUnderstanding) {
+    record.bsdUnderstanding = JSON.parse(JSON.stringify(draft.bsdUnderstanding));
+  }
   if (course?.retiredAssessmentIds?.length && draft.retiredAssessments) {
     record.retiredAssessments = JSON.parse(JSON.stringify(draft.retiredAssessments));
   }
@@ -2260,6 +2288,7 @@ function dcBuildFormativeGradebookFields(
 ) {
   const course = typeof dcGetRecordCourse === "function" ? dcGetRecordCourse(storedRecord, quarter, grade) : dcGetCourseConfig(quarter, grade);
   if (!course || !storedRecord || typeof storedRecord !== "object") return {};
+  if (course.bsdUnderstandingWeight && storedRecord.courseId && storedRecord.courseId !== course.id) return {};
 
   const recalculatedSummary = dcCalculateSummary(
     dcDraftFromStored(storedRecord, quarter, grade, course),
@@ -2282,7 +2311,9 @@ function dcBuildFormativeGradebookFields(
   groupedAssessments.forEach((assessmentGroup, index) => {
     const groupTotals = assessmentGroup.reduce(
       (totals, assessment) => {
-        const savedRaw = rawScores[assessment.id];
+        const useQuiz = course.bsdUnderstandingWeight && assessment.id === "courseCompletion" &&
+          storedRecord.courseId === course.id && dcG12BsdQuizAverage(storedRecord.bsdUnderstanding) !== null;
+        const savedRaw = useQuiz ? recalculatedSummary.rawScores[assessment.id] : rawScores[assessment.id];
         const score = dcClampScore(
           Number.isFinite(Number(savedRaw))
             ? Number(savedRaw)
@@ -2338,6 +2369,7 @@ function dcBuildSummativeGradebookField(
 
   const course = (typeof dcGetRecordCourse === "function" ? dcGetRecordCourse(storedRecord, normalizedQuarter, normalizedGrade) : dcGetCourseConfig(normalizedQuarter, normalizedGrade));
   if (!course) return {};
+  if (course.bsdUnderstandingWeight && storedRecord.courseId && storedRecord.courseId !== course.id) return {};
 
   if (course.gradebookSummativeMode === "overall") {
     const storedOverallScore = dcGetStoredOverallScore(storedRecord);
@@ -2431,7 +2463,9 @@ function dcBuildSummativeGradebookField(
   if (derivedSummativeIds) {
     const totals = summativeAssessments.reduce(
       (result, assessment) => {
-        const storedRaw = Number(storedRecord.rawScores?.[assessment.id]);
+        const useQuiz = course.bsdUnderstandingWeight && assessment.id === "courseCompletion" &&
+          storedRecord.courseId === course.id && dcG12BsdQuizAverage(storedRecord.bsdUnderstanding) !== null;
+        const storedRaw = Number(useQuiz ? recalculatedSummary.rawScores[assessment.id] : storedRecord.rawScores?.[assessment.id]);
         const rawScore = Number.isFinite(storedRaw)
           ? dcClampScore(storedRaw, 100)
           : dcClampScore(
