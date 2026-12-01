@@ -1493,24 +1493,11 @@ const G12_Q2_ASSESSMENTS = [
       { id: "database", group: "steps", label: "Introduction to Databases: Introduction to the BSD Database, Expense-Tracking Web App selesai", max: 15 },
     ],
   },
-  {
-    id: "summativeMiniWebApp",
-    number: "04",
-    title: "Summative: Mini Web App + BSD Database",
-    subtitle: "Web app individu bertema keberlanjutan: Bootstrap, JavaScript, dan BSD DB · bobot 40%",
-    type: "Sumatif",
-    weight: 40,
-    color: "#c77dff",
-    criteria: [
-      { id: "bootstrapUi", label: "Tampilan Bootstrap responsif: navbar, grid, card, dan form rapi di desktop dan ponsel", max: 20 },
-      { id: "saveData", label: "Data dari form disimpan ke BSD database", max: 20 },
-      { id: "showData", label: "Data dari database ditampilkan secara dinamis (loop + append ke halaman)", max: 20 },
-      { id: "jsLogic", label: "Logika JavaScript: fungsi serta kondisi/loop untuk filter, urutan, hitungan, atau validasi", max: 15 },
-      { id: "ownership", label: "Tema keberlanjutan jelas; konten dan pengembangan versi siswa sendiri", max: 10 },
-      { id: "explainModify", label: "Menjelaskan kode dan berhasil melakukan satu modifikasi langsung saat demo", max: 15 },
-    ],
-  },
-];
+].map((assessment) => ({
+  ...assessment,
+  weight: 100 / 3,
+  subtitle: assessment.subtitle.replace("bobot 20%", "bobot setara (1/3)"),
+}));
 
 const G12_Q3_ASSESSMENTS = [
   g12Q2Project({
@@ -1987,8 +1974,10 @@ const G12_COURSES = {
     quarter: 2,
     title: "Assessment Build an E-Commerce Website",
     shortTitle: "Build an E-Commerce Website",
-    description: "Kelas 12 | Assignment 1 20% (F1), Assignment 2 20% (F2), penyelesaian course BSD 20% (F3), Sumatif Mini Web App 40%.",
+    description: "Kelas 12 | Q2 | Assignment 1 (F1), Assignment 2 (F2), dan penyelesaian course BSD (F3), masing-masing berbobot setara 1/3. Nilai Sumatif dihitung otomatis dari rata-rata ketiganya, tanpa tugas sumatif tambahan.",
     weightedFormativeGroups: true,
+    summativeAssessmentIds: G12_Q2_ASSESSMENTS.map((assessment) => assessment.id),
+    retiredAssessmentIds: ["summativeMiniWebApp"],
     assessments: G12_Q2_ASSESSMENTS,
     finalQuiz: null,
   },
@@ -2118,6 +2107,17 @@ function dcDraftFromStored(stored, quarter = 1, grade = 9, courseOverride = null
       (_, index) => stored.quizAnswers[index] === true,
     );
   }
+  if (course.retiredAssessmentIds?.length) {
+    draft.retiredAssessments = JSON.parse(JSON.stringify(stored.retiredAssessments || {}));
+    for (const id of course.retiredAssessmentIds) {
+      if (!stored.rubricScores?.[id]) continue;
+      draft.retiredAssessments[id] = JSON.parse(JSON.stringify({
+        rubricScore: stored.rubricScores[id],
+        rawScore: stored.rawScores?.[id] ?? null,
+        contribution: stored.contributions?.[id] ?? null,
+      }));
+    }
+  }
   draft.quizNote = String(stored.quizNote || "");
   return draft;
 }
@@ -2200,6 +2200,9 @@ function dcBuildStoredRecord(draft, quarter, updatedBy, grade = 9) {
     updatedAt: Date.now(),
     updatedBy: String(updatedBy || ""),
   };
+  if (course?.retiredAssessmentIds?.length && draft.retiredAssessments) {
+    record.retiredAssessments = JSON.parse(JSON.stringify(draft.retiredAssessments));
+  }
   if (course?.finalQuiz) {
     record.quizAnswers = draft.quizAnswers;
     record.quizNote = draft.quizNote;
