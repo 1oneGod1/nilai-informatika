@@ -545,14 +545,24 @@ function renderDcAssessmentNav(summary) {
       const raw = summary.rawScores[assessment.id] || 0;
       let status = raw;
       const draft = dcTeacherState.draft;
-      if (draft.reviewed && draft.reviewed[assessment.id] !== true) {
-        status = "Belum dinilai";
-        const steps = dcTeacherState.grade === 9 && dcTeacherState.quarter === 2 && getCurrentDcCourse()?.id === "codeYourOwnWorldVr" && assessment.type === "Formatif"
-          ? assessment.groups?.find(group => group.id === "steps") : null;
-        if (steps) {
-          const scores = draft.rubricScores[assessment.id]?.criteria || {};
-          const points = assessment.criteria.filter(c => c.group === "steps").reduce((sum, c) => sum + (Number(scores[c.id]) || 0), 0);
-          if (points > 0) status = `Steps dinilai · ${Math.round(points * 100) / 100}/${steps.max}`;
+      const reviewed = draft.reviewed?.[assessment.id] === true;
+      if (draft.reviewed && !reviewed) status = "Belum dinilai";
+      if (dcTeacherState.grade === 9 && dcTeacherState.quarter === 2 && getCurrentDcCourse()?.id === "codeYourOwnWorldVr") {
+        const steps = assessment.groups?.find(group => group.id === "steps");
+        const scores = draft.rubricScores[assessment.id]?.criteria || {};
+        const points = Math.round(assessment.criteria.filter(c => c.group === "steps")
+          .reduce((sum, c) => sum + (Number(scores[c.id]) || 0), 0) * 100) / 100;
+        const field = {vrFundamentals:"q2_f1", modelsAnimation:"q2_f2", interactiveVr:"q2_f3"}[assessment.id];
+        const stored = field ? draft.previousGradebook?.[field] : undefined;
+        const book = typeof stored === "number" || (typeof stored === "string" && stored.trim()) ? Number(stored) : NaN;
+        const hasBook = Number.isFinite(book) && book >= 0 && book <= 100;
+        if (!reviewed && raw > 0) {
+          status = steps && raw === points ? `Steps dinilai · ${points}/${steps.max}` : `Rubrik · ${raw}/100`;
+        }
+        if (hasBook && !reviewed && raw === 0) {
+          status = `Buku nilai: ${book}/100`;
+        } else if (hasBook && book !== raw) {
+          status += `<br>Buku nilai: ${book}/100`;
         }
       }
       return `
