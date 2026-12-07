@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const nav={innerHTML:''};
+const c={document:{addEventListener(){},getElementById:id=>id==='dcAssessmentNav'?nav:null},escHtml:String};
+c.window=c;vm.createContext(c);
+for(const f of ['assessment-config','grade9-vr-submissions','teacher-assessment']) vm.runInContext(fs.readFileSync(`js/${f}.js`,'utf8'),c);
+const run=s=>vm.runInContext(s,c);
+run(`Object.assign(dcTeacherState,{grade:9,quarter:2,draft:dcCreateEmptyDraft(2,9)});
+Object.assign(dcTeacherState.draft.rubricScores.vrFundamentals.criteria,{explore:20,setupAframe:50});
+dcTeacherState.draft.rubricScores.modelsAnimation.criteria.modeling=44;
+function draw(){renderDcAssessmentNav(dcCalculateSummary(dcTeacherState.draft,2,9));} draw();`);
+assert.match(nav.innerHTML,/Steps dinilai · 70\/70/);
+assert.match(nav.innerHTML,/Steps dinilai · 44\/70/);
+assert.equal((nav.innerHTML.match(/Belum dinilai/g)||[]).length,3);
+assert.equal(run(`Object.hasOwn(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'test',9),2,9),'q2_f1')`),false);
+run(`dcTeacherState.draft.reviewed.vrFundamentals=true;draw();`);
+assert.match(nav.innerHTML,/<b>70<\/b>/);
+assert.doesNotMatch(nav.innerHTML,/Steps dinilai · 70\/70/);
+console.log('PASS: partial steps, reviewed scores, untouched components and gradebook gate');

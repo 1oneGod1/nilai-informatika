@@ -543,10 +543,22 @@ function renderDcAssessmentNav(summary) {
     .map((assessment) => {
       const selected = dcTeacherState.selectedAssessmentId === assessment.id;
       const raw = summary.rawScores[assessment.id] || 0;
+      let status = raw;
+      const draft = dcTeacherState.draft;
+      if (draft.reviewed && draft.reviewed[assessment.id] !== true) {
+        status = "Belum dinilai";
+        const steps = dcTeacherState.grade === 9 && dcTeacherState.quarter === 2 && getCurrentDcCourse()?.id === "codeYourOwnWorldVr" && assessment.type === "Formatif"
+          ? assessment.groups?.find(group => group.id === "steps") : null;
+        if (steps) {
+          const scores = draft.rubricScores[assessment.id]?.criteria || {};
+          const points = assessment.criteria.filter(c => c.group === "steps").reduce((sum, c) => sum + (Number(scores[c.id]) || 0), 0);
+          if (points > 0) status = `Steps dinilai · ${Math.round(points * 100) / 100}/${steps.max}`;
+        }
+      }
       return `
         <button type="button" class="dc-nav-item ${selected ? "is-active" : ""}"
           style="--dc-item:${assessment.color}" onclick="dcSelectAssessment('${assessment.id}')">
-          <span>${assessment.number}</span><div><strong>${escHtml(assessment.title)}</strong><small>${isReviewedProjectWorkspace() ? "Nilai /100" : assessment.type+(assessment.jp ? ` · ${assessment.jp} JP` : "")+` · ${assessment.weight}%`}</small></div><b>${dcTeacherState.draft.reviewed && dcTeacherState.draft.reviewed[assessment.id] !== true ? "Belum dinilai" : raw}</b>
+          <span>${assessment.number}</span><div><strong>${escHtml(assessment.title)}</strong><small>${isReviewedProjectWorkspace() ? "Nilai /100" : assessment.type+(assessment.jp ? ` · ${assessment.jp} JP` : "")+` · ${assessment.weight}%`}</small></div><b>${status}</b>
         </button>`;
     })
     .join("");
