@@ -12,7 +12,8 @@ const record=run("dcBuildStoredRecord(migrated,2,'test',8)");ctx.record=record;
 assert.equal(record.previousAssessment.assessmentVersion,'g8-bsd-games-v2');
 assert.equal(run('dcBuildGradebookFields(record,2,8).q2_sumatif'),100);
 assert.equal(run("dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(record,2,8),2,'test',8),2,8).q2_sumatif"),100);
-run('migrated.reviewed.g8Game_wall=false');assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(dcBuildStoredRecord(migrated,2,'test',8),2,8)"),false);
+run('migrated.reviewed.g8Game_wall=false');assert.equal(run("dcBuildGradebookFields(dcBuildStoredRecord(migrated,2,'test',8),2,8).q2_sumatif"),100,'Sumatif follows rubric Nilai akhir even before every project is reviewed');
+assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(dcBuildStoredRecord(dcCreateEmptyDraft(2,8),2,'test',8),2,8)"),false,'empty rubric keeps Sumatif empty');
 console.log('Grade 8 Q2 regression passed');
 
 // Exercise the real dashboard renderer, row save and realtime listener with synthetic data.
@@ -29,14 +30,14 @@ assert.match(els.tableBody.innerHTML,/id="r-f1-s" value="100"/);
 assert.match(els.tableBody.innerHTML,/id="r-s-s" value="100"/);
 assert.match(els.tableBody.innerHTML,/>Tuntas<\/span>/);
 const pending=JSON.parse(JSON.stringify(record));pending.reviewed.g8Game_wall=false;student.digitalCitizenshipAssessment.q2=pending;
-run('renderTableBody(allSiswa)');assert.match(els.tableBody.innerHTML,/id="r-s-s" value=""/);assert.match(els.tableBody.innerHTML,/>Susulan<\/span>/);
+run('renderTableBody(allSiswa)');assert.match(els.tableBody.innerHTML,/id="r-s-s" value="100"/);
 let saved;ctx.G8CloudIdentity={updateTeacherStudent:(s,u)=>{saved=u;return Promise.resolve()}};
-run("saveSiswaRow('s')");assert.ok(!Object.hasOwn(saved,'q2_sumatif'));
+run("saveSiswaRow('s')");assert.equal(saved.q2_sumatif,100,'row save keeps the rubric Nilai akhir');
 let callback,updates;ctx.siswaRef={on:(event,fn)=>callback=fn,update:u=>{updates=u;return Promise.resolve()}};
 student.digitalCitizenshipAssessment.q2=record;run('listenToSiswaData()');callback({val:()=>({s:student})});
 assert.ok(!updates || !Object.hasOwn(updates,'s/q2_sumatif'));assert.ok(!updates || !Object.hasOwn(updates,'s/q2_f1'));
 const incomplete=JSON.parse(JSON.stringify(record));delete incomplete.rubricScores.g8Game_wall.criteria.wall;ctx.incomplete=incomplete;
-assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(incomplete,2,8)"),false);
+assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(incomplete,2,8)"),false,'invalid reviewed record is not published');
 assert.equal(run('dcDraftFromStored(incomplete,2,8).previousAssessment.assessmentVersion'),record.assessmentVersion);
 const zero=run("(()=>{let d=dcCreateEmptyDraft(2,8);for(const a of G8_GAME_ASSESSMENTS)d.reviewed[a.id]=true;return dcBuildStoredRecord(d,2,'test',8)})()");ctx.zero=zero;
 assert.equal(run('dcBuildGradebookFields(zero,2,8).q2_sumatif'),0);
@@ -50,6 +51,6 @@ console.log('Dashboard render, row save, listener, incomplete and zero regressio
   let payload;ctx.siswaRef={child:()=>({update:async u=>{payload=u}})};
   student.digitalCitizenshipAssessment.q2=record;run("allSiswa=[student];dcTeacherState.grade=8;dcTeacherState.quarter=2;dcTeacherState.studentId='s';dcTeacherState.draft=dcDraftFromStored(record,2,8)");
   await run('saveDcAssessment()');assert.equal(payload.q2_sumatif,100);assert.equal(payload['digitalCitizenshipAssessment/q2'].assessmentComplete,true);
-  run('dcTeacherState.draft.reviewed.g8Game_wall=false');await run('saveDcAssessment()');assert.ok(!Object.hasOwn(payload,'q2_sumatif'));assert.equal(payload['digitalCitizenshipAssessment/q2'].reviewed.g8Game_wall,false);
+  run('dcTeacherState.draft.reviewed.g8Game_wall=false');await run('saveDcAssessment()');assert.equal(payload.q2_sumatif,100);assert.equal(payload['digitalCitizenshipAssessment/q2'].reviewed.g8Game_wall,false);
   console.log('Assessment save payload regression passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

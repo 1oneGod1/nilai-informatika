@@ -96,8 +96,12 @@ function g8ReviewedFields(record,quarter,grade){
 dcBuildGradebookFields=function(record,quarter,grade=9){
   if(!g8IsGameCourse(quarter,grade))return g8BaseFields(record,quarter,grade);
   const fields=g8ReviewedFields(record,quarter,grade);
-  if(G8_GAME_ASSESSMENTS.every(a=>record?.reviewed?.[a.id]===true)&&Object.keys(fields).length===5)
-    fields.q2_sumatif=Number(dcFormatOneDecimal(dcCalculateSummary(dcDraftFromStored(record,quarter,grade),quarter,grade).finalScore));
+  /* Sumatif / Nilai akhir Q2 = the rubric "Nilai akhir" card (same draft, same formula), as soon as the rubric holds any score. */
+  if(record?.courseId===G8_GAME_COURSE_ID){
+    const draft=dcDraftFromStored(record,quarter,grade);
+    const hasScore=G8_GAME_ASSESSMENTS.some(a=>draft.reviewed?.[a.id]===true||a.criteria.some(c=>Number(draft.rubricScores?.[a.id]?.criteria?.[c.id])>0));
+    if(hasScore)fields.q2_sumatif=Number(dcFormatOneDecimal(dcCalculateSummary(draft,quarter,grade).finalScore));
+  }
   return fields;
 };
 dcBuildFormativeGradebookFields=function(record,quarter,grade=9){return g8IsGameCourse(quarter,grade)?g8ReviewedFields(record,quarter,grade):g8BaseFormativeFields(record,quarter,grade);};

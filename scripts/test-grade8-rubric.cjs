@@ -45,15 +45,15 @@ t('save flow: steps tick + challenge + apply lateness + reviewed → q2_f1 with 
   C(`dcTeacherState.draft.f1Late=__plan.meta;dcSetAssessmentReviewed('g8Game_platformer',true);`);
   const rec=C(`(()=>{const r=dcBuildStoredRecord(dcTeacherState.draft,2,'t',8);return r})()`);ctx.__rec=rec;
   assert.equal(rec.assessmentVersion,'g8-bsd-games-v4');assert.equal(rec.f1Late.daysLate,2);
-  const f=C(`JSON.stringify(dcBuildGradebookFields(__rec,2,8))`);assert.equal(f,'{"q2_f1":89}');
+  const f=C(`JSON.stringify(dcBuildGradebookFields(__rec,2,8))`);assert.equal(f,'{"q2_f1":89,"q2_sumatif":19.8}');
   assert.equal(C(`JSON.stringify(dcBuildFormativeGradebookFields(__rec,2,8))`),'{"q2_f1":89}');
   // reload from stored record keeps lateness + reviewed, rebuild gives same score
-  const again=C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(__rec,2,8),2,'t',8),2,8))`);assert.equal(again,'{"q2_f1":89}');
+  const again=C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(__rec,2,8),2,'t',8),2,8))`);assert.equal(again,'{"q2_f1":89,"q2_sumatif":19.8}');
   // unreviewed projects never write; unreviewing F1 drops field
-  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{}');});
+  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{"q2_sumatif":19.8}','unreviewed F1 stays out of F1 but Nilai akhir still mirrors the rubric card');});
 t('reviewed zero is a valid score; grade 9/11 configs untouched',()=>{
   C(`dcTeacherState.draft=dcDraftFromStored(null,2,8);dcTeacherState.draft.reviewed.g8Game_wall=true;`);
-  assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{"q2_f5":0}');
+  assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{"q2_f5":0,"q2_sumatif":0}');
   assert.equal(C(`dcGetCourseConfig(2,9).id`),'codeYourOwnWorldVr');assert.equal(C(`dcGetCourseConfig(2,11).id`),'codeFutureAiQ2Weighted');});
 t('monitor: lesson states, render list, open in rubric',()=>{
   assert.equal(C(`G8ProjectMonitor._lessonState('a',2).kind`),'submitted');assert.equal(C(`G8ProjectMonitor._lessonState('a',3).kind`),'draft');assert.equal(C(`G8ProjectMonitor._lessonState('b',1).kind`),'none');
