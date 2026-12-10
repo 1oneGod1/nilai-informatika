@@ -4,8 +4,8 @@
  * main rubric workspace (saveDcAssessment): the late-penalty calculator fills the
  * rubric component "01 A-Frame Fundamentals" (vrFundamentals -> q2_f1) and marks
  * it reviewed. For the grade 9 Q2 VR course, only reviewed components write
- * their gradebook field (q2_f1/q2_f2/q2_f3), and q2_sumatif only when both
- * summative components are reviewed. */
+ * their gradebook field (q2_f1/q2_f2/q2_f3), and q2_sumatif mirrors the rubric
+ * Nilai akhir card as soon as any score exists. */
 /* Grade 9 Q2 VR projects P1–P3 → F1–F3. The rubric component of each project has two groups
  * (js/assessment-config.js): A. BSD steps (70, one "sudah lengkap" box ticks them all) and
  * B. a project-specific challenge rubric (30). Teacher rule:
@@ -84,7 +84,9 @@ const G9VrRubric=(()=>{
       /* Idempotent (both wrappers may run): always start from the stored rubric total. */
       for(const c of Object.values(G9_VR_GRADING))if(rev[c.assessmentId]===true&&(c.field in out)&&record?.[c.metaKey]){const crit=record?.rubricScores?.[c.assessmentId]?.criteria||{},raw=Math.round(Object.values(crit).reduce((n,v)=>n+(Number(v)||0),0)*100)/100;out[c.field]=G9VrGrades.lateScore(raw,record[c.metaKey]);}
       if(!G9_VR_SUMMATIVE.every(id=>rev[id]===true))delete out['q'+Number(quarter)+'_sumatif'];return out;};
-    dcBuildGradebookFields=function(record,quarter,grade=9){return filter(record,quarter,grade,baseFields(record,quarter,grade));};
+    /* Sumatif / Nilai akhir Q2 = the rubric final-score card (same draft, same formula), as soon as the rubric holds any score. */
+    const finalField=(record,quarter,grade)=>{if(!isVr(quarter,grade)||!record)return {};const d=dcDraftFromStored(record,quarter,grade);const course=dcGetCourseConfig(quarter,grade);const any=course.assessments.some(a=>d.reviewed?.[a.id]===true||a.criteria.some(c=>Number(d.rubricScores?.[a.id]?.criteria?.[c.id])>0));return any?{['q'+Number(quarter)+'_sumatif']:Number(dcFormatOneDecimal(dcCalculateSummary(d,quarter,grade).finalScore))}:{};};
+    dcBuildGradebookFields=function(record,quarter,grade=9){return {...filter(record,quarter,grade,baseFields(record,quarter,grade)),...finalField(record,quarter,grade)};};
     dcBuildFormativeGradebookFields=function(record,quarter,grade=9){return filter(record,quarter,grade,baseFormative(record,quarter,grade));};
     if(typeof window!=='undefined')Object.assign(window,{dcCreateEmptyDraft,dcDraftFromStored,dcBuildStoredRecord,dcBuildGradebookFields,dcBuildFormativeGradebookFields});
   }
