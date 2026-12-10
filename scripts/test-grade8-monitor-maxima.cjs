@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('js/grade8-project-monitor.js','utf8');
+const begin=src.indexOf('  function calcText('),end=src.indexOf('  /** Lateness calculator',begin);
+assert(begin>=0&&end>begin);
+const ctx={rubricParts:()=>({steps:73,challenge:27,total:100}),calc:()=>({due:null}),esc:String,G8_GAME_ASSESSMENTS:[{id:'g8Game_wall',groups:[{id:'steps',max:73},{id:'challenge',max:27}]}]};vm.createContext(ctx);vm.runInContext(src.slice(begin,end),ctx);
+const html=ctx.calcText({}, {assessmentId:'g8Game_wall',label:'F5'});
+assert(html.includes('/73'),'calculator must use active steps max73');
+assert(html.includes('/27'),'calculator must use active challenge max27');
+assert(!src.includes('otomatis 70'),'hint must not promise outdated maximum');
+console.log('PASS Grade8 monitor calculator uses active 73/27 maxima');

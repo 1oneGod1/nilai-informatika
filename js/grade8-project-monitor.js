@@ -97,7 +97,8 @@ const G8ProjectMonitor=(()=>{
     renderCalc();}
   const isWorkspace=()=>typeof dcTeacherState!=='undefined'&&dcTeacherState.grade===8&&dcTeacherState.quarter===2&&typeof g8IsGameCourse==='function'&&g8IsGameCourse(2,8);
   function calcText(s,c){const r=rubricParts(c),x=calc(s,c,r.total);
-    const head='Total rubrik <b>'+esc(r.total)+'</b> (steps '+esc(r.steps)+'/70 + challenge '+esc(r.challenge)+'/30)';
+    const assessment=G8_GAME_ASSESSMENTS.find(a=>a.id===c.assessmentId),stepsMax=assessment.groups.find(g=>g.id==='steps').max,challengeMax=assessment.groups.find(g=>g.id==='challenge').max;
+    const head='Total rubrik <b>'+esc(r.total)+'</b> (steps '+esc(r.steps)+'/'+esc(stepsMax)+' + challenge '+esc(r.challenge)+'/'+esc(challengeMax)+')';
     if(!x.due)return head+' · batas '+esc(c.label)+' belum diatur → nilai '+esc(c.label)+' <b>'+esc(r.total)+'</b> (tanpa potongan)';
     if(!x.completedOn)return head+' · isi tanggal selesai (atau tunggu kiriman siswa) untuk menghitung keterlambatan.';
     return head+' · tanggal dipakai <b>'+esc(x.completedOn)+'</b> ('+(x.dateSource==='manual'?'manual guru':'stempel kiriman Game Studio, WIB')+') · terlambat <b>'+esc(x.late)+'</b> hari · nilai '+esc(c.label)+' <b>'+esc(x.score)+'</b>';}
@@ -106,7 +107,7 @@ const G8ProjectMonitor=(()=>{
     const c=BY_ASSESSMENT[dcTeacherState.selectedAssessmentId],s=students().find(x=>x.id===dcTeacherState.studentId);if(!c||!s){target.innerHTML='';return;}
     const f=form(s,c),kkm=kkmFor(s),meta=dcTeacherState.draft?.[c.metaKey],p=projectSubmission(s.id,c),x=calc(s,c,rubricParts(c).total);
     target.innerHTML='<div class="g11-evidence" style="margin:12px 0"><h4>Nilai '+esc(c.label)+' · '+esc(c.title)+' · '+esc(s.nama)+'</h4><p class="g11-evidence-caption">Batas '+esc(dueText(c.dueDate))+(c.dueDate?' (akhir hari WIB)':'')+'. Terlambat −'+c.penaltyPerDay+'/hari, nilai minimal KKM '+esc(kkm)+'. Kiriman terakhir: '+(p?'pertemuan '+esc(p.n)+' v'+esc(p.sub.version)+' · '+esc(wib(p.sub.submittedAt)):'belum ada')+'.</p>'+
-      '<p class="g9vr-hint">Centang <b>“Semua steps sudah lengkap”</b> di rubrik bila semua step BSD selesai (otomatis 70); bila belum, isi poin step manual. Lalu nilai kriteria challenge.</p>'+
+      '<p class="g9vr-hint">Centang <b>“Semua steps sudah lengkap”</b> di rubrik bila semua step BSD selesai (penuh sesuai maksimum grup steps); bila belum, isi poin step manual. Lalu nilai kriteria challenge.</p>'+
       '<label>Tanggal selesai manual (dari BSD, opsional)<input type="date" class="g8l-date" value="'+esc(f.manualDate)+'" style="width:100%;padding:10px;color:inherit;background:#0f172a;border:1px solid #334155;border-radius:8px;color-scheme:dark"></label>'+
       '<p class="g8l-calc" aria-live="polite" style="padding:10px;border-radius:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3)">'+calcText(s,c)+'</p>'+
       '<button type="button" class="dc-save-button g8l-apply" '+(x.due&&!x.completedOn?'disabled':'')+'>'+(x.due?'Terapkan keterlambatan & tandai diperiksa':'Tandai diperiksa (tanpa potongan)')+'</button> <small>Menyimpan data keterlambatan, menulis catatan, dan menandai '+esc(c.label)+' “sudah diperiksa”. Lalu tekan <b>Simpan penilaian</b>.</small>'+
