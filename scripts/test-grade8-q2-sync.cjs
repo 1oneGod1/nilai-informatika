@@ -3,8 +3,8 @@ const ctx={console,URL,Math,Date,JSON,Number,String,Object,Array,Set,Map,Promise
 for(const f of ['js/assessment-config.js','js/grade11-ai-assessment.js','js/grade8-game-assessment.js']) vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
 const run=s=>vm.runInContext(s,ctx);
 const sums=run('G8_GAME_ASSESSMENTS.map(a=>[a.criteria.filter(c=>c.group==="steps").reduce((x,c)=>x+c.max,0),a.criteria.filter(c=>c.group==="challenge").reduce((x,c)=>x+c.max,0)])');
-for(const [steps,challenge] of sums){assert.equal(steps,73);assert.ok(Math.abs(challenge-27)<1e-9);}
-const old=run(`(()=>{let d=dcCreateEmptyDraft(2,8); for(const a of G8_GAME_ASSESSMENTS){d.reviewed[a.id]=true;for(const c of a.criteria)d.rubricScores[a.id].criteria[c.id]=c.max;} let r=dcBuildStoredRecord(d,2,'test',8); r.assessmentVersion='g8-bsd-games-v2'; for(const a of G8_GAME_ASSESSMENTS)for(const c of a.criteria)r.rubricScores[a.id].criteria[c.id]=c.group==='steps'?c.max*70/73:c.max/0.9;return r})()`);ctx.old=old;
+for(const [steps,challenge] of sums){assert.ok(Math.abs(steps-80)<1e-9);assert.ok(Math.abs(challenge-20)<1e-9);}
+const old=run(`(()=>{let d=dcCreateEmptyDraft(2,8); for(const a of G8_GAME_ASSESSMENTS){d.reviewed[a.id]=true;for(const c of a.criteria)d.rubricScores[a.id].criteria[c.id]=c.max;} let r=dcBuildStoredRecord(d,2,'test',8); r.assessmentVersion='g8-bsd-games-v2'; for(const a of G8_GAME_ASSESSMENTS)for(const c of a.criteria)r.rubricScores[a.id].criteria[c.id]=c.group==='steps'?c.max*70/80:c.baseMax;return r})()`);ctx.old=old;
 const migrated=run('dcDraftFromStored(old,2,8)');ctx.migrated=migrated;
 assert.equal(run('migrated.reviewed.g8Game_platformer'),true);
 assert.equal(run('dcCalculateSummary(migrated,2,8).finalScore'),100);
