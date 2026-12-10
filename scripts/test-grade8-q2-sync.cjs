@@ -1,0 +1,55 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const ctx={console,URL,Math,Date,JSON,Number,String,Object,Array,Set,Map,Promise,window:null};ctx.window=ctx;vm.createContext(ctx);
+for(const f of ['js/assessment-config.js','js/grade11-ai-assessment.js','js/grade8-game-assessment.js']) vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
+const run=s=>vm.runInContext(s,ctx);
+const sums=run('G8_GAME_ASSESSMENTS.map(a=>[a.criteria.filter(c=>c.group==="steps").reduce((x,c)=>x+c.max,0),a.criteria.filter(c=>c.group==="challenge").reduce((x,c)=>x+c.max,0)])');
+for(const [steps,challenge] of sums){assert.equal(steps,73);assert.ok(Math.abs(challenge-27)<1e-9);}
+const old=run(`(()=>{let d=dcCreateEmptyDraft(2,8); for(const a of G8_GAME_ASSESSMENTS){d.reviewed[a.id]=true;for(const c of a.criteria)d.rubricScores[a.id].criteria[c.id]=c.max;} let r=dcBuildStoredRecord(d,2,'test',8); r.assessmentVersion='g8-bsd-games-v2'; for(const a of G8_GAME_ASSESSMENTS)for(const c of a.criteria)r.rubricScores[a.id].criteria[c.id]=c.group==='steps'?c.max*70/73:c.max/0.9;return r})()`);ctx.old=old;
+const migrated=run('dcDraftFromStored(old,2,8)');ctx.migrated=migrated;
+assert.equal(run('migrated.reviewed.g8Game_platformer'),true);
+assert.equal(run('dcCalculateSummary(migrated,2,8).finalScore'),100);
+const record=run("dcBuildStoredRecord(migrated,2,'test',8)");ctx.record=record;
+assert.equal(record.previousAssessment.assessmentVersion,'g8-bsd-games-v2');
+assert.equal(run('dcBuildGradebookFields(record,2,8).q2_sumatif'),100);
+assert.equal(run("dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(record,2,8),2,'test',8),2,8).q2_sumatif"),100);
+run('migrated.reviewed.g8Game_wall=false');assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(dcBuildStoredRecord(migrated,2,'test',8),2,8)"),false);
+console.log('Grade 8 Q2 regression passed');
+
+// Exercise the real dashboard renderer, row save and realtime listener with synthetic data.
+const els={tableBody:{innerHTML:''},filterKelas:{value:'',innerHTML:''},teacherSearch:{value:''}};
+ctx.document={getElementById:id=>els[id]||null,addEventListener(){},querySelector(){return null}};
+ctx.localStorage={getItem(){return null},setItem(){}};ctx.location={search:'',hostname:'x'};ctx.escHtml=String;ctx.getKKM=()=>73;ctx.showAlert=()=>{};
+vm.runInContext(fs.readFileSync('js/grade9-vr-submissions.js','utf8'),ctx,{filename:'js/grade9-vr-submissions.js'});
+assert.equal(run('dcBuildGradebookFields(record,2,8).q2_sumatif'),100);
+vm.runInContext(fs.readFileSync('js/teacher.js','utf8'),ctx,{filename:'js/teacher.js'});
+run('activeQuarter=2;numFormatif[2]=5');
+const student={id:'s',nama:'Synthetic',kelas:'8B',q2_f1:17,q2_sumatif:12,digitalCitizenshipAssessment:{q2:record}};ctx.student=student;
+run('allSiswa=[student];renderTableBody(allSiswa)');
+assert.match(els.tableBody.innerHTML,/id="r-f1-s" value="100"/);
+assert.match(els.tableBody.innerHTML,/id="r-s-s" value="100"/);
+assert.match(els.tableBody.innerHTML,/>Tuntas<\/span>/);
+const pending=JSON.parse(JSON.stringify(record));pending.reviewed.g8Game_wall=false;student.digitalCitizenshipAssessment.q2=pending;
+run('renderTableBody(allSiswa)');assert.match(els.tableBody.innerHTML,/id="r-s-s" value=""/);assert.match(els.tableBody.innerHTML,/>Susulan<\/span>/);
+let saved;ctx.G8CloudIdentity={updateTeacherStudent:(s,u)=>{saved=u;return Promise.resolve()}};
+run("saveSiswaRow('s')");assert.ok(!Object.hasOwn(saved,'q2_sumatif'));
+let callback,updates;ctx.siswaRef={on:(event,fn)=>callback=fn,update:u=>{updates=u;return Promise.resolve()}};
+student.digitalCitizenshipAssessment.q2=record;run('listenToSiswaData()');callback({val:()=>({s:student})});
+assert.ok(!updates || !Object.hasOwn(updates,'s/q2_sumatif'));assert.ok(!updates || !Object.hasOwn(updates,'s/q2_f1'));
+const incomplete=JSON.parse(JSON.stringify(record));delete incomplete.rubricScores.g8Game_wall.criteria.wall;ctx.incomplete=incomplete;
+assert.equal(run("'q2_sumatif' in dcBuildGradebookFields(incomplete,2,8)"),false);
+assert.equal(run('dcDraftFromStored(incomplete,2,8).previousAssessment.assessmentVersion'),record.assessmentVersion);
+const zero=run("(()=>{let d=dcCreateEmptyDraft(2,8);for(const a of G8_GAME_ASSESSMENTS)d.reviewed[a.id]=true;return dcBuildStoredRecord(d,2,'test',8)})()");ctx.zero=zero;
+assert.equal(run('dcBuildGradebookFields(zero,2,8).q2_sumatif'),0);
+const fractional=run("(()=>{let d=dcDraftFromStored(record,2,8);d.rubricScores.g8Game_platformer.criteria.explore=4.31;d.f1Late={daysLate:2,penaltyPerDay:5,kkm:73};return dcBuildStoredRecord(d,2,'test',8)})()");ctx.fractional=fractional;
+assert.equal(run('dcBuildGradebookFields(fractional,2,8).q2_sumatif'),Number(run('dcFormatOneDecimal(dcCalculateSummary(dcDraftFromStored(fractional,2,8),2,8).finalScore)')));
+assert.notEqual(run('dcBuildGradebookFields(fractional,2,8).q2_f1'),run('dcCalculateSummary(dcDraftFromStored(fractional,2,8),2,8).rawScores.g8Game_platformer'));
+console.log('Dashboard render, row save, listener, incomplete and zero regression passed');
+(async()=>{
+  vm.runInContext(fs.readFileSync('js/teacher-assessment.js','utf8'),ctx,{filename:'js/teacher-assessment.js'});
+  ctx.auth={currentUser:{email:'synthetic@example.test'}};ctx.renderTableBody=()=>{};ctx.updateDcSaveState=()=>{};ctx.showAlert=()=>{};
+  let payload;ctx.siswaRef={child:()=>({update:async u=>{payload=u}})};
+  student.digitalCitizenshipAssessment.q2=record;run("allSiswa=[student];dcTeacherState.grade=8;dcTeacherState.quarter=2;dcTeacherState.studentId='s';dcTeacherState.draft=dcDraftFromStored(record,2,8)");
+  await run('saveDcAssessment()');assert.equal(payload.q2_sumatif,100);assert.equal(payload['digitalCitizenshipAssessment/q2'].assessmentComplete,true);
+  run('dcTeacherState.draft.reviewed.g8Game_wall=false');await run('saveDcAssessment()');assert.ok(!Object.hasOwn(payload,'q2_sumatif'));assert.equal(payload['digitalCitizenshipAssessment/q2'].reviewed.g8Game_wall,false);
+  console.log('Assessment save payload regression passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

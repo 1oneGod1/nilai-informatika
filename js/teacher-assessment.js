@@ -478,7 +478,7 @@ function renderDcAssessmentPanel() {
             <span>${escHtml(criterion.label)}</span>
           </label>
           <label class="dc-points-input">
-            <input type="number" min="0" max="${criterion.max}" value="${value}"
+            <input type="number" min="0" max="${criterion.max}" step="${course?.reviewedFormativeOnly ? '0.01' : '1'}" value="${value}"
               data-score="${assessment.id}/${criterion.id}"
               aria-label="Poin ${escHtml(criterion.label)}"
               oninput="dcSetCriterionScore('${assessment.id}','${criterion.id}',${criterion.max},this.value,false)"
@@ -579,7 +579,7 @@ function renderDcSummary(summary, student) {
   if (!area) return;
   const course = getCurrentDcCourse();
   const weightTotals = dcGetCourseWeightTotals(course);
-  if(course?.reviewedFormativeOnly){const graded=course.assessments.filter(a=>dcTeacherState.draft.reviewed?.[a.id]===true),mean=graded.length?graded.reduce((n,a)=>n+summary.rawScores[a.id],0)/graded.length:0;area.classList.remove('has-completion');area.innerHTML='<div class="dc-selected-student"><span>SISWA TERPILIH</span><strong>'+escHtml(student?.nama||'Pilih siswa')+'</strong><small>'+escHtml(student?.kelas||'')+' · Q2</small></div><div class="dc-summary-card"><span>Proyek diperiksa</span><strong>'+graded.length+'<small>/5</small></strong></div><div class="dc-summary-card"><span>Rata-rata proyek dinilai</span><strong>'+(graded.length?dcFormatOneDecimal(mean):'—')+'<small>/100</small></strong></div>';return;}
+  if(course?.reviewedFormativeOnly){const graded=course.assessments.filter(a=>dcTeacherState.draft.reviewed?.[a.id]===true),mean=graded.length?graded.reduce((n,a)=>n+summary.rawScores[a.id],0)/graded.length:0;area.classList.remove('has-completion');area.innerHTML='<div class="dc-selected-student"><span>SISWA TERPILIH</span><strong>'+escHtml(student?.nama||'Pilih siswa')+'</strong><small>'+escHtml(student?.kelas||'')+' · Q2</small></div><div class="dc-summary-card"><span>Proyek diperiksa</span><strong>'+graded.length+'<small>/5</small></strong></div><div class="dc-summary-card"><span>Rata-rata proyek dinilai</span><strong>'+(graded.length?dcFormatOneDecimal(mean):'—')+'<small>/100</small></strong></div><div class="dc-summary-card dc-summary-final"><span>'+(graded.length===course.assessments.length?'Nilai akhir':'Nilai sementara')+'</span><strong>'+(graded.length?dcFormatOneDecimal(summary.finalScore):'—')+'</strong></div>';return;}
   if(isAiFormativeWorkspace()){area.classList.remove('has-completion');area.innerHTML='<div class="dc-selected-student"><span>SISWA TERPILIH</span><strong>'+escHtml(student?.nama||'Pilih siswa')+'</strong><small>'+escHtml(student?.kelas||'')+'</small></div>'+[1,2,3].map(i=>'<div class="dc-summary-card"><span>F'+i+'</span><strong>'+(dcTeacherState.draft.reviewed?.['g11AiFormative'+i]===true?dcFormatOneDecimal(summary.rawScores['g11AiFormative'+i]):'—')+'</strong><small>/100</small></div>').join('');return;}
   const studentLabel = student
     ? `${escHtml(student.nama)} · ${escHtml(student.kelas || "-")}`

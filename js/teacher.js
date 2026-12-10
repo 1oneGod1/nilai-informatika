@@ -407,6 +407,7 @@ function getStudentAutoFormativeFields(student, quarter = activeQuarter) {
 }
 
 function usesOverallAssessmentAsSummative(grade, quarter, record = null) {
+  if (Number(grade) === 8 && Number(quarter) === 2) return true;
   if (Number(grade) === 11 && Number(quarter) === 2) return typeof dcIsAiWeightedRecord === "function" && dcIsAiWeightedRecord(record, quarter, grade) && (G11_AI_WEIGHTED_ASSESSMENTS.every(a => record.reviewed?.[a.id] === true) || dcAiHasPublishedGrades(record));
   const normalizedGrade = Number(grade);
   const normalizedQuarter = Number(quarter);
@@ -1909,7 +1910,7 @@ function listenToSiswaData() {
                 currentScore !== null &&
                 currentScore !== undefined &&
                 Number(currentScore) === Number(score);
-              if (!alreadySynced) {
+              if (!alreadySynced && !(getTeacherStudentGrade(studentRecord) === 8 && quarter === 2 && currentScore !== '' && currentScore !== null && currentScore !== undefined)) {
                 updates[`${id}/${field}`] = score;
                 studentRecord[field] = score;
                 needsMigration = true;
@@ -2020,6 +2021,7 @@ function saveSiswaRow(id) {
     : sumatifEl && sumatifEl.value.trim() !== ""
       ? Number(sumatifEl.value.trim())
       : "";
+  if (getTeacherStudentGrade(siswa) === 8 && activeQuarter === 2 && !Object.prototype.hasOwnProperty.call(autoFormativeFields, sumatifField)) delete updated[sumatifField];
   for (let i = 1; i <= numFormatif[activeQuarter]; i++) {
     const field = `q${activeQuarter}_f${i}`;
     if (Object.prototype.hasOwnProperty.call(autoFormativeFields, field)) {
@@ -2154,7 +2156,9 @@ function renderTableBody(data) {
       const fArr = [];
       for (let i = 1; i <= numFormatif[activeQuarter]; i++) {
         fArr.push(
-          s[`q${activeQuarter}_f${i}`] !== undefined
+          (getTeacherStudentGrade(s) === 8 && activeQuarter === 2 && Object.prototype.hasOwnProperty.call(autoFormativeFields, `q${activeQuarter}_f${i}`))
+            ? autoFormativeFields[`q${activeQuarter}_f${i}`]
+            : s[`q${activeQuarter}_f${i}`] !== undefined
             ? s[`q${activeQuarter}_f${i}`]
             : "",
         );
@@ -2170,9 +2174,10 @@ function renderTableBody(data) {
         autoFormativeFields,
         sumatifField,
       );
+      const g8Pending = getTeacherStudentGrade(s) === 8 && activeQuarter === 2 && !isAutoSummative;
       const sumatifValue = isAutoSummative
         ? autoFormativeFields[sumatifField]
-        : s[sumatifField];
+        : g8Pending ? '' : s[sumatifField];
       const isAutoFinalScore =
         isAutoSummative &&
         usesOverallAssessmentAsSummative(
@@ -2183,7 +2188,7 @@ function renderTableBody(data) {
       const finalScore = isAutoFinalScore
         ? Number(sumatifValue || 0)
         : avgF * 0.4 + Number(sumatifValue || 0) * 0.6;
-      let status = finalScore >= kkm ? "Tuntas" : "Remedial";
+      let status = g8Pending ? "Susulan" : finalScore >= kkm ? "Tuntas" : "Remedial";
       if (
         fArr.every((v) => v === "") &&
         (sumatifValue === "" || sumatifValue === undefined)
@@ -2298,7 +2303,7 @@ function renderTableBody(data) {
         <td class="px-3 py-3" data-label="Password / Akun">${passwordHTML}</td>
         ${fInputs}
         <td class="px-2 py-3" data-label="${isAutoFinalScore ? "Nilai akhir" : "Sumatif"} Q${activeQuarter}">
-          <input type="number" min="0" max="100" class="${sCls}${isAutoSummative ? " cursor-not-allowed opacity-80" : ""}" id="r-s-${s.id}" value="${sumatifVal}" placeholder="-" oninput="highlightScore(this,${kkm})" ${isAutoSummative ? `readonly title="${autoSummativeLabel}" aria-label="${autoSummativeLabel}"` : ""} />
+          <input type="number" min="0" max="100" class="${sCls}${isAutoSummative ? " cursor-not-allowed opacity-80" : ""}" id="r-s-${s.id}" value="${sumatifVal}" placeholder="-" oninput="highlightScore(this,${kkm})" ${isAutoSummative ? `readonly title="${autoSummativeLabel}" aria-label="${autoSummativeLabel}"` : g8Pending ? 'readonly title="Menunggu lima proyek diperiksa"' : ""} />
           ${isAutoFinalScore && getTeacherStudentGrade(s) === 11 && activeQuarter === 2 ? '<small class="block text-[10px] text-slate-400 mt-1">Course '+autoFormativeFields.q2_courseCompletion+' · Sumatif '+autoFormativeFields.q2_aiSummative+'</small>' : ''}
         </td>
         <td class="px-3 py-3 text-center" data-label="Status Q${activeQuarter}">${statusChip}</td>
