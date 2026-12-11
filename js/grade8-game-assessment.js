@@ -90,8 +90,9 @@ dcBuildStoredRecord=function(draft,quarter,updatedBy,grade=9){
 function g8LateScore(raw,meta){const b=Number(raw);if(!meta||!Number.isFinite(b))return raw;const d=Math.max(0,Number(meta.daysLate)||0),p=Math.max(0,Number(meta.penaltyPerDay)||0),k=Math.min(100,Math.max(0,Number(meta.kkm)||0));return Math.round(Math.max(k,b-p*d)*100)/100;}
 function g8ReviewedFields(record,quarter,grade){
   if(record?.courseId!==G8_GAME_COURSE_ID||record?.assessmentVersion!==G8_GAME_VERSION)return {};
-  /* Idempotent: always start from the stored rubric total of each reviewed project. */
-  return Object.fromEntries(G8_GAME_ASSESSMENTS.flatMap((a,i)=>{if(record.reviewed?.[a.id]!==true)return [];const crit=record.rubricScores?.[a.id]?.criteria||{};if(!a.criteria.every(c=>crit[c.id]!==undefined&&crit[c.id]!==null&&crit[c.id]!==''&&Number.isFinite(Number(crit[c.id]))))return [];const raw=Math.round(a.criteria.reduce((n,c)=>n+Math.min(c.max,Math.max(0,Number(crit[c.id])||0)),0)*100)/100;return [['q2_f'+(i+1),g8LateScore(raw,record[G8_LATE_KEYS[i]])]];}));
+  /* Idempotent: always start from the stored rubric total. Every project with a rubric score goes to the
+   * Buku Nilai (reviewed or not); a reviewed project must have every criterion filled (0 is valid). */
+  return Object.fromEntries(G8_GAME_ASSESSMENTS.flatMap((a,i)=>{const crit=record.rubricScores?.[a.id]?.criteria||{},rev=record.reviewed?.[a.id]===true;if(!rev&&!a.criteria.some(c=>Number(crit[c.id])>0))return [];if(rev&&!a.criteria.every(c=>crit[c.id]!==undefined&&crit[c.id]!==null&&crit[c.id]!==''&&Number.isFinite(Number(crit[c.id]))))return [];const raw=Math.round(a.criteria.reduce((n,c)=>n+Math.min(c.max,Math.max(0,Number(crit[c.id])||0)),0)*100)/100;return [['q2_f'+(i+1),g8LateScore(raw,record[G8_LATE_KEYS[i]])]];}));
 }
 function g8HasRubricScore(draft){
   return G8_GAME_ASSESSMENTS.some(a=>draft.reviewed?.[a.id]===true||a.criteria.some(c=>Number(draft.rubricScores?.[a.id]?.criteria?.[c.id])>0));

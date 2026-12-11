@@ -49,8 +49,9 @@ t('save flow: steps tick + challenge + apply lateness + reviewed → q2_f1 with 
   assert.equal(C(`JSON.stringify(dcBuildFormativeGradebookFields(__rec,2,8))`),'{"q2_f1":89}');
   // reload from stored record keeps lateness + reviewed, rebuild gives same score
   const again=C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(__rec,2,8),2,'t',8),2,8))`);assert.equal(again,'{"q2_f1":89,"q2_sumatif":22.3}');
-  // unreviewed projects never write; unreviewing F1 drops field
-  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{"q2_sumatif":22.3}','unreviewed F1 stays out of F1 but Nilai akhir still mirrors the rubric card');});
+  // scored projects reach the Buku Nilai even before 'diperiksa'; an empty unreviewed project stays blank
+  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.match(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),/^\{"q2_f1":\d+(\.\d+)?,"q2_sumatif":22.3\}$/,'unreviewed but scored F1 is written');
+  assert.equal(C(`'q2_f2' in dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8)`),false,'empty F2 stays blank');});
 t('reviewed zero is a valid score; grade 9/11 configs untouched',()=>{
   C(`dcTeacherState.draft=dcDraftFromStored(null,2,8);dcTeacherState.draft.reviewed.g8Game_wall=true;`);
   assert.equal(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),'{"q2_f5":0,"q2_sumatif":0}');
