@@ -31,7 +31,7 @@ const G8_GAME_PROJECTS=[
 
 const G8_GAME_ASSESSMENTS = G8_GAME_PROJECTS.map(([key,title,slug,subtitle,steps,challenge],index)=>({
   id:'g8Game_'+key,number:'F'+(index+1),title:'Project '+(index+1)+' · '+title,subtitle,
-  type:'Formatif',weight:20,color:'#34d399',sourceUrl:'https://app.bsd.education/project/'+slug,
+  type:'Formatif',weight:key==='wall'?10:22.5,color:'#34d399',sourceUrl:'https://app.bsd.education/project/'+slug,
   brief:'A. Centang “Semua steps sudah lengkap” bila semua step BSD selesai (80); bila belum, isi poin step. B. Nilai challenge dari bukti Game Studio (tautan, perubahan, hasil uji/refleksi) atau demo. Lalu tekan “Terapkan keterlambatan & tandai diperiksa” dan Simpan penilaian.',
   groups:G8_GROUPS(index+1),criteria:[...steps,...challenge],
 }));

@@ -29,8 +29,8 @@ function check(points, reviewed, expectedLabel, expectedScore) {
     assert.equal(Number(card[2].replace(',','.')),book);
   }
 }
-check(35,0,'Nilai sementara',7);
+check(35,0,'Nilai sementara',7.9);
 check(0,0,'Nilai sementara',undefined);
 check(0,1,'Nilai sementara',0);
-check(35,5,'Nilai akhir',7);
+check(35,5,'Nilai akhir',7.9);
 console.log('Grade 8 Q2 summary: partial, empty, explicit zero, and final passed');
