@@ -1,7 +1,7 @@
 /* Grade 8 Game Studio: teacher submission overview + lateness, same method as grade 9 VR.
  * Reads learningProgress/{id}/grade8Games (written only by the bound student; data arrives via
  * teacher.js -> G8ProjectMonitor.onProgress). Grades are saved ONLY through the main rubric
- * workspace (saveDcAssessment). Project rubric = A. BSD steps 70 + B. challenge 30
+ * workspace (saveDcAssessment). Project rubric = A. BSD steps 80 + B. challenge and reflection 20
  * (js/grade8-game-assessment.js). Gradebook score = max(KKM, rubric total − 5 × days late);
  * the lateness metadata is stored per project (f1Late..f5Late) by "Terapkan keterlambatan". */
 const G8_GAME_GRADING=Object.freeze([
@@ -41,8 +41,7 @@ const G8ProjectMonitor=(()=>{
   const students=()=>(typeof allSiswa!=='undefined'?allSiswa:[]).filter(s=>/^8/.test(String(s.kelas||'').trim()));
   const kkmFor=s=>typeof getKKM==='function'?getKKM(s?.kelas):73;
   const stored=s=>s?.digitalCitizenshipAssessment?.q2||null;
-  const isV2=s=>stored(s)?.courseId===G8_GAME_COURSE_ID&&stored(s)?.assessmentVersion===G8_GAME_VERSION;
-  const reviewed=(s,c)=>isV2(s)&&stored(s)?.reviewed?.[c.assessmentId]===true;
+  const reviewed=(s,c)=>g8IsChecklistRecord(stored(s))&&stored(s)?.reviewed?.[c.assessmentId]===true;
   const lessonRow=(id,n)=>progress[id]?.student?.lessons?.[n]||null;
   const safeUrl=v=>{try{const u=new URL(String(v||'').trim());return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
   const wib=ms=>Number.isFinite(Number(ms))&&ms!==null?new Date(Number(ms)).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB':'—';
@@ -55,7 +54,7 @@ const G8ProjectMonitor=(()=>{
   const versionOf=(id,c)=>typeof G8Submissions!=='undefined'?G8Submissions.version(id,c.assessmentId):'';
   function isPending(s,c){const p=projectSubmission(s.id,c);if(!p)return false;if(!reviewed(s,c))return true;const v=stored(s)?.evidenceVersions?.[c.assessmentId];return v!==undefined&&v!==versionOf(s.id,c);}
   function form(s,c){const k=c.key+':'+s.id;if(!forms[k]){const m=stored(s)?.[c.metaKey];forms[k]={manualDate:m?.dateSource==='manual'?m.completedOn:''};}return forms[k];}
-  function rubricParts(c){const a=G8_GAME_ASSESSMENTS.find(x=>x.id===c.assessmentId),sc=(typeof dcTeacherState!=='undefined'&&dcTeacherState.draft?.rubricScores?.[c.assessmentId]?.criteria)||{};
+  function rubricParts(c){const draft=dcTeacherState.draft,a=g8AssessmentForScores(G8_GAME_ASSESSMENTS.find(x=>x.id===c.assessmentId),draft),sc=draft?.rubricScores?.[c.assessmentId]?.criteria||{};
     const sum=g=>Math.round(a.criteria.filter(x=>!g||x.group===g).reduce((n,x)=>n+Math.min(x.max,Math.max(0,Number(sc[x.id])||0)),0)*100)/100;return {steps:sum('steps'),challenge:sum('challenge'),total:sum('')};}
   /** Completion date: manual teacher date wins; otherwise the latest submission timestamp (WIB). */
   function calc(s,c,base){const f=form(s,c),p=projectSubmission(s.id,c);let completedOn='',dateSource='';
@@ -107,7 +106,7 @@ const G8ProjectMonitor=(()=>{
     const c=BY_ASSESSMENT[dcTeacherState.selectedAssessmentId],s=students().find(x=>x.id===dcTeacherState.studentId);if(!c||!s){target.innerHTML='';return;}
     const f=form(s,c),kkm=kkmFor(s),meta=dcTeacherState.draft?.[c.metaKey],p=projectSubmission(s.id,c),x=calc(s,c,rubricParts(c).total);
     target.innerHTML='<div class="g11-evidence" style="margin:12px 0"><h4>Nilai '+esc(c.label)+' · '+esc(c.title)+' · '+esc(s.nama)+'</h4><p class="g11-evidence-caption">Batas '+esc(dueText(c.dueDate))+(c.dueDate?' (akhir hari WIB)':'')+'. Terlambat −'+c.penaltyPerDay+'/hari, nilai minimal KKM '+esc(kkm)+'. Kiriman terakhir: '+(p?'pertemuan '+esc(p.n)+' v'+esc(p.sub.version)+' · '+esc(wib(p.sub.submittedAt)):'belum ada')+'.</p>'+
-      '<p class="g9vr-hint">Centang <b>“Semua steps sudah lengkap”</b> di rubrik bila semua step BSD selesai (penuh sesuai maksimum grup steps); bila belum, isi poin step manual. Lalu nilai kriteria challenge.</p>'+
+      '<p class="g9vr-hint">Centang <b>“Semua steps sudah lengkap”</b> di rubrik bila semua step BSD selesai (penuh sesuai maksimum grup steps); bila belum, isi poin step manual. Lalu cek bukti challenge dan baca refleksi sebelum mencentang.</p>'+
       '<label>Tanggal selesai manual (dari BSD, opsional)<input type="date" class="g8l-date" value="'+esc(f.manualDate)+'" style="width:100%;padding:10px;color:inherit;background:#0f172a;border:1px solid #334155;border-radius:8px;color-scheme:dark"></label>'+
       '<p class="g8l-calc" aria-live="polite" style="padding:10px;border-radius:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3)">'+calcText(s,c)+'</p>'+
       '<button type="button" class="dc-save-button g8l-apply" '+(x.due&&!x.completedOn?'disabled':'')+'>'+(x.due?'Terapkan keterlambatan & tandai diperiksa':'Tandai diperiksa (tanpa potongan)')+'</button> <small>Menyimpan data keterlambatan, menulis catatan, dan menandai '+esc(c.label)+' “sudah diperiksa”. Lalu tekan <b>Simpan penilaian</b>.</small>'+

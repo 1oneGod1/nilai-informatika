@@ -19,9 +19,9 @@ const T=d=>Date.parse(d+'T10:00:00+07:00');
 const progress={a:{grade8Games:{student:{lessons:{1:{submission:{version:1,submittedAt:T('2026-11-05'),projectUrl:'https://app.bsd.education/x',evidence:'e',reflection:'r'}},2:{submission:{version:2,submittedAt:T('2026-11-12'),projectUrl:'https://app.bsd.education/y',evidence:'e2',reflection:'r2'}},3:{projectUrl:'',evidence:'draft',updatedAt:T('2026-11-13')}}}}}};
 C(`G8Submissions.onProgress(${JSON.stringify(progress)});G8ProjectMonitor.onProgress(${JSON.stringify(progress)});`);
 
-t('rubric shape: 5 projects, groups steps 80 + challenge 20 (6/4/4/4/2)',()=>{
+t('rubric shape: 5 projects, groups steps 80 + challenge 20 (15/5)',()=>{
   const a=C('G8_GAME_ASSESSMENTS.map(a=>({id:a.id,n:a.number,steps:a.criteria.filter(c=>c.group==="steps").reduce((n,c)=>n+c.max,0),ch:a.criteria.filter(c=>c.group==="challenge").map(c=>c.max).join("/"),g:a.groups.map(g=>g.max+(g.completeAll?"*":"")).join("+")}))');
-  assert.equal(a.length,5);for(const x of a){assert.ok(Math.abs(x.steps-80)<1e-9);assert.equal(x.ch,'6/4/4/4/2');assert.equal(x.g,'80*+20');}
+  assert.equal(a.length,5);for(const x of a){assert.ok(Math.abs(x.steps-80)<1e-9);assert.equal(x.ch,'15/5');assert.equal(x.g,'80*+20');}
   assert.equal(a.map(x=>x.n).join(),'F1,F2,F3,F4,F5');});
 t('old v1 record is archived, new draft starts empty',()=>{const r=C(`(()=>{const d=dcDraftFromStored(allSiswa[1].digitalCitizenshipAssessment.q2,2,8);return {prev:d.previousAssessment?.rubricScores?.g8Game_platformer?.criteria?.controls,now:JSON.stringify(d.rubricScores.g8Game_platformer.criteria),rev:d.reviewed.g8Game_platformer}})()`);
   assert.equal(r.prev,20);assert.ok(!/[1-9]/.test(r.now));assert.equal(r.rev,false);
@@ -40,17 +40,17 @@ t('calc uses latest submission & due date; score = max(KKM, total-5*late)',()=>{
 t('no due date → no penalty, plan has no meta',()=>{const p=C(`G8ProjectMonitor.applyPlan(allSiswa[0],G8_GAME_GRADING[1],80)`);assert.equal(p.meta,null);assert.match(p.note,/tanpa potongan/);});
 t('save flow: steps tick + challenge + apply lateness + reviewed → q2_f1 with penalty, idempotent',()=>{
   C(`dcTeacherState.grade=8;dcTeacherState.quarter=2;dcTeacherState.studentId='a';dcTeacherState.selectedAssessmentId='g8Game_platformer';dcTeacherState.draft=dcDraftFromStored(null,2,8);`);
-  C(`dcCompleteGroup('g8Game_platformer','steps',true);for(const [k,v] of Object.entries({levelChange:9,prediction:6,testing:6,explain:3,reflection:2}))dcSetCriterionScore('g8Game_platformer',k,99,v,false);`);
-  const plan=C(`G8ProjectMonitor.applyPlan(allSiswa[0],__c,96)`);ctx.__plan=plan;
+  C(`dcCompleteGroup('g8Game_platformer','steps',true);dcToggleCriterion('g8Game_platformer','challengeDone',15,true);dcToggleCriterion('g8Game_platformer','reflectionSentence',5,true);`);
+  const plan=C(`G8ProjectMonitor.applyPlan(allSiswa[0],__c,100)`);ctx.__plan=plan;
   C(`dcTeacherState.draft.f1Late=__plan.meta;dcSetAssessmentReviewed('g8Game_platformer',true);`);
   const rec=C(`(()=>{const r=dcBuildStoredRecord(dcTeacherState.draft,2,'t',8);return r})()`);ctx.__rec=rec;
-  assert.equal(rec.assessmentVersion,'g8-bsd-games-v4');assert.equal(rec.f1Late.daysLate,2);
-  const f=C(`JSON.stringify(dcBuildGradebookFields(__rec,2,8))`);assert.equal(f,'{"q2_f1":89,"q2_sumatif":22.3}');
-  assert.equal(C(`JSON.stringify(dcBuildFormativeGradebookFields(__rec,2,8))`),'{"q2_f1":89}');
+  assert.equal(rec.assessmentVersion,'g8-bsd-games-v5');assert.equal(rec.f1Late.daysLate,2);
+  const f=C(`JSON.stringify(dcBuildGradebookFields(__rec,2,8))`);assert.equal(f,'{"q2_f1":90,"q2_sumatif":22.5}');
+  assert.equal(C(`JSON.stringify(dcBuildFormativeGradebookFields(__rec,2,8))`),'{"q2_f1":90}');
   // reload from stored record keeps lateness + reviewed, rebuild gives same score
-  const again=C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(__rec,2,8),2,'t',8),2,8))`);assert.equal(again,'{"q2_f1":89,"q2_sumatif":22.3}');
+  const again=C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcDraftFromStored(__rec,2,8),2,'t',8),2,8))`);assert.equal(again,'{"q2_f1":90,"q2_sumatif":22.5}');
   // scored projects reach the Buku Nilai even before 'diperiksa'; an empty unreviewed project stays blank
-  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.match(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),/^\{"q2_f1":\d+(\.\d+)?,"q2_sumatif":22.3\}$/,'unreviewed but scored F1 is written');
+  C(`dcTeacherState.draft.reviewed.g8Game_platformer=false`);assert.match(C(`JSON.stringify(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8))`),/^\{"q2_f1":\d+(\.\d+)?,"q2_sumatif":22.5\}$/,'unreviewed but scored F1 is written');
   assert.equal(C(`'q2_f2' in dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'t',8),2,8)`),false,'empty F2 stays blank');});
 t('reviewed zero is a valid score; grade 9/11 configs untouched',()=>{
   C(`dcTeacherState.draft=dcDraftFromStored(null,2,8);dcTeacherState.draft.reviewed.g8Game_wall=true;`);
@@ -61,6 +61,6 @@ t('monitor: lesson states, render list, open in rubric',()=>{
   C(`G8ProjectMonitor._setLesson(2);G8ProjectMonitor.render();`);const html=els.g8MonitorList.innerHTML;
   assert.match(html,/Uji Satu/);assert.match(html,/Terkirim v2/);assert.match(html,/Buka di rubrik/);assert.match(els.g8MonitorSummary.innerHTML,/Terkirim 1/);
   C(`dcTeacherState.dirty=false;G8ProjectMonitor.open('a',G8_GAME_GRADING[2])`);assert.equal(C('dcTeacherState.studentId'),'a');assert.equal(C('dcTeacherState.selectedAssessmentId'),'g8Game_nonogram');assert.equal(C('dcTeacherState.grade'),8);});
-t('student portal card hides old v1, shows v4',()=>{assert.ok(!/Game Studio · Nilai tugas BSD/.test(C(`dcBuildStudentAssessmentHtml(allSiswa[1],73)`)));
+t('student portal card hides old v1, shows v5',()=>{assert.ok(!/Game Studio · Nilai tugas BSD/.test(C(`dcBuildStudentAssessmentHtml(allSiswa[1],73)`)));
   ctx.__s={...C('allSiswa[0]'),digitalCitizenshipAssessment:{q2:ctx.__rec}};assert.match(C(`dcBuildStudentAssessmentHtml(__s,73)`),/Game Studio · Nilai tugas BSD/);});
 console.log(pass,'tests passed; alerts',alerts.length);

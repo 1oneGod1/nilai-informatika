@@ -50,7 +50,7 @@ test('stored F1 shows the same 86 in the list and rubric without requiring revie
   const { run, nav, projectScore } = setup();
   run(`(() => {
     const draft = dcTeacherState.draft;
-    Object.assign(draft.rubricScores.g8Game_platformer.criteria, {explore: 11.43, platformer: 68.57, levelChange: 6});
+    Object.assign(draft.rubricScores.g8Game_platformer.criteria, {explore: 11.43, platformer: 54.57, challengeDone: 15, reflectionSentence: 5});
     dcTeacherState.draft = dcDraftFromStored(dcBuildStoredRecord(draft, 2, 'test', 8), 2, 8);
     renderDcAssessmentPanel();
   })()`);
@@ -62,11 +62,12 @@ test('stored F1 shows the same 86 in the list and rubric without requiring revie
 
 test('editing a score updates both displays before the numeric input loses focus', () => {
   const { run, nav, projectScore } = setup();
-  run(`dcCompleteGroup('g8Game_platformer', 'steps', true);
-    dcSetCriterionScore('g8Game_platformer', 'levelChange', 6, 5.5, false);`);
+  run(`dcToggleCriterion('g8Game_platformer', 'challengeDone', 15, true);
+    dcSetCriterionScore('g8Game_platformer', 'platformer', 68.57, 60);
+    dcSetCriterionScore('g8Game_platformer', 'explore', 11.43, 10.5, false);`);
   assert.equal(projectScore(), '85.5');
   assert.equal(nav(), projectScore());
-  run(`dcSetCriterionScore('g8Game_platformer', 'levelChange', 6, 0, false);
+  run(`dcToggleCriterion('g8Game_platformer', 'challengeDone', 15, false);
     dcCompleteGroup('g8Game_platformer', 'steps', false);`);
   assert.equal(nav(), 'Belum dinilai');
 });

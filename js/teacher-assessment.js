@@ -345,6 +345,13 @@ async function saveDcAssessment() {
       dcTeacherState.quarter,
       dcTeacherState.grade,
     );
+    if (course.reviewedFormativeOnly) {
+      const error = g8ChecklistSaveError(student, record, gradebookFields);
+      if (error) {
+        showAlert(escHtml(error), "warning");
+        return;
+      }
+    }
     if (typeof dcKeepUnchangedFormativeFields === "function") {
       dcKeepUnchangedFormativeFields(
         gradebookFields,
@@ -399,7 +406,7 @@ async function saveDcAssessment() {
     }
     const syncedCount = Object.keys(formativeGradebookFields).length;
     showAlert(
-      `<strong>${escHtml(course.title)}</strong> untuk ${escHtml(student.nama)} pada Q${dcTeacherState.quarter} berhasil disimpan.${syncedCount ? ((isReviewedProjectWorkspace()||(typeof G9VrRubric!=="undefined"&&G9VrRubric.isWorkspace())) ? " Nilai "+Object.keys(formativeGradebookFields).map(field=>field.replace(/^q\d+_f/,"F")).join(", ")+" masuk ke buku nilai." : ` Nilai F1–F${syncedCount} otomatis masuk ke buku nilai.`) : ""}${isAiFormativeWorkspace() ? " Nilai formatif yang sudah diperiksa masuk ke F1/F2/F3." : course.reviewedFormativeOnly ? " Rubrik dan bukti tersimpan; hanya proyek yang ditandai sudah diperiksa masuk ke buku nilai." : course.gradingVersion ? (record.assessmentComplete ? " Nilai akhir AI 20–30–50 otomatis masuk ke buku nilai; skor course dan sumatif tersedia terpisah." : " Penilaian sementara tersimpan. Nilai resmi sebelumnya tetap sampai seluruh 14 komponen diperiksa.") : (syncedSummativeScore ? " Nilai Sumatif otomatis masuk ke buku nilai." : "")}`,
+      `<strong>${escHtml(course.title)}</strong> untuk ${escHtml(student.nama)} pada Q${dcTeacherState.quarter} berhasil disimpan.${syncedCount ? ((isReviewedProjectWorkspace()||(typeof G9VrRubric!=="undefined"&&G9VrRubric.isWorkspace())) ? " Nilai "+Object.keys(formativeGradebookFields).map(field=>field.replace(/^q\d+_f/,"F")).join(", ")+" masuk ke buku nilai." : ` Nilai F1–F${syncedCount} otomatis masuk ke buku nilai.`) : ""}${isAiFormativeWorkspace() ? " Nilai formatif yang sudah diperiksa masuk ke F1/F2/F3." : course.reviewedFormativeOnly ? " Rubrik dan bukti tersimpan; proyek yang sudah punya skor masuk ke buku nilai." : course.gradingVersion ? (record.assessmentComplete ? " Nilai akhir AI 20–30–50 otomatis masuk ke buku nilai; skor course dan sumatif tersedia terpisah." : " Penilaian sementara tersimpan. Nilai resmi sebelumnya tetap sampai seluruh 14 komponen diperiksa.") : (syncedSummativeScore ? " Nilai Sumatif otomatis masuk ke buku nilai." : "")}`,
       "success",
     );
   } catch (error) {
@@ -468,10 +475,12 @@ function renderDcAssessmentPanel() {
     return;
   }
 
-  const assessment = course.assessments.find(
+  const item = course.assessments.find(
     (item) => item.id === dcTeacherState.selectedAssessmentId,
   );
-  if (!assessment) return;
+  if (!item) return;
+  const assessment = course.reviewedFormativeOnly ? g8AssessmentForScores(item, dcTeacherState.draft) : item;
+  const legacyChallenge = course.reviewedFormativeOnly && assessment !== item;
 
   const assessmentDraft = dcTeacherState.draft.rubricScores[assessment.id];
   const raw = summary.rawScores[assessment.id] || 0;
@@ -491,14 +500,14 @@ function renderDcAssessmentPanel() {
             <span class="dc-criterion-index">${String(index + 1).padStart(2, "0")}</span>
             <span>${escHtml(criterion.label)}</span>
           </label>
-          <label class="dc-points-input">
+          ${criterion.checkboxOnly ? `<span class="dc-points-input">${value} / ${criterion.max} poin</span>` : `<label class="dc-points-input">
             <input type="number" min="0" max="${criterion.max}" step="${course?.reviewedFormativeOnly ? '0.01' : '1'}" value="${value}"
               data-score="${assessment.id}/${criterion.id}"
               aria-label="Poin ${escHtml(criterion.label)}"
               oninput="dcSetCriterionScore('${assessment.id}','${criterion.id}',${criterion.max},this.value,false)"
               onchange="dcSetCriterionScore('${assessment.id}','${criterion.id}',${criterion.max},this.value)" />
             <span>/ ${criterion.max}</span>
-          </label>
+          </label>`}
         </div>`;
   };
   /* Optional criterion groups (e.g. grade 9 VR: A. BSD steps 70 + B. challenge 30). A group with
@@ -511,6 +520,8 @@ function renderDcAssessmentPanel() {
         return `<style>.dc-criteria-group{margin:.4rem 0 1rem;border:1px solid rgba(148,163,184,.18);border-radius:12px;padding:.3rem .8rem}.dc-criteria-group-head{display:flex;justify-content:space-between;align-items:center;padding:.6rem .25rem;font-size:.85rem;color:#6ee7b7;border-bottom:1px solid rgba(148,163,184,.15)}.dc-group-complete{padding:.7rem .25rem;font-weight:700;color:#fde68a;border-bottom:1px dashed rgba(148,163,184,.25)}</style><div class="dc-criteria-group" data-group="${escHtml(group.id)}">
           <div class="dc-criteria-group-head"><b>${escHtml(group.label)}</b><span>${got} / ${group.max}</span></div>
           ${group.completeAll ? `<label class="dc-criterion-check dc-group-complete"><input type="checkbox" ${full ? "checked" : ""} onchange="dcCompleteGroup('${assessment.id}','${group.id}',this.checked)" /><span class="dc-custom-check"><i class="fas fa-check"></i></span><span>Semua steps sudah lengkap → semua kriteria ${escHtml(group.label.replace(/^[A-Z]\.\s*/, ""))} dicentang (${group.max} poin)</span></label>` : ""}
+          ${legacyChallenge && group.id === "challenge" ? `<p class="g9vr-hint">Nilai challenge lama dipertahankan. Gunakan rubrik baru untuk menilai ulang proyek ini. Nilai baru hanya tersimpan jika lebih tinggi.</p><button class="dc-save-button" type="button" onclick="g8UseChallengeChecklist()">Nilai ulang dengan rubrik 15 + 5</button>` : ""}
+          ${course.reviewedFormativeOnly && group.id === "challenge" && !legacyChallenge && g8CanCancelChallengeRegrade(item, student) ? `<button class="dc-save-button" type="button" onclick="g8CancelChallengeRegrade()">Batalkan penilaian ulang proyek ini</button>` : ""}
           ${items.map((x) => criterionRowHtml(x.criterion, x.index)).join("")}
         </div>`;
       }).join("")
@@ -538,7 +549,7 @@ function renderDcAssessmentPanel() {
       ${briefHtml}
       ${course.reviewedFormativeOnly ? g8EvidenceFieldHTML(assessment,assessmentDraft) : ""}
       ${starterCodeHtml}
-      <div class="dc-rubric-guide"><span><i class="fas fa-check-square"></i> Centang untuk poin penuh</span><span><i class="fas fa-keyboard"></i> Isi poin untuk nilai parsial</span><span><i class="fas fa-user-pen"></i> Versi siswa dan kalimat lengkap wajib</span></div>
+      <div class="dc-rubric-guide"><span><i class="fas fa-check-square"></i> Centang untuk poin penuh</span><span><i class="fas fa-keyboard"></i> ${course.reviewedFormativeOnly && !legacyChallenge ? "Isi poin parsial untuk steps BSD" : "Isi poin untuk nilai parsial"}</span><span><i class="fas fa-user-pen"></i> Versi siswa dan kalimat lengkap wajib</span></div>
       <div class="dc-criteria-list">${criteriaHtml}</div>
       ${typeof G9VrRubric !== "undefined" && G9VrRubric.isWorkspace() ? '<div id="g9DeductionPanel"></div>' : ''}
       ${course.gradingVersion || course.reviewedFormativeOnly || (dcTeacherState.draft.reviewed && assessment.id in dcTeacherState.draft.reviewed) ? '<label class="dc-criterion-check"><input type="checkbox" '+(dcTeacherState.draft.reviewed?.[assessment.id]===true?'checked':'')+' data-assessment="'+assessment.id+'" onchange="dcSetAssessmentReviewed(this.dataset.assessment,this.checked)" /><span>Komponen sudah diperiksa guru (nilai 0 juga harus ditandai)</span></label>' : ''}
