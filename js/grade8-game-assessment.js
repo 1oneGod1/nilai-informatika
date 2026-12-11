@@ -93,14 +93,17 @@ function g8ReviewedFields(record,quarter,grade){
   /* Idempotent: always start from the stored rubric total of each reviewed project. */
   return Object.fromEntries(G8_GAME_ASSESSMENTS.flatMap((a,i)=>{if(record.reviewed?.[a.id]!==true)return [];const crit=record.rubricScores?.[a.id]?.criteria||{};if(!a.criteria.every(c=>crit[c.id]!==undefined&&crit[c.id]!==null&&crit[c.id]!==''&&Number.isFinite(Number(crit[c.id]))))return [];const raw=Math.round(a.criteria.reduce((n,c)=>n+Math.min(c.max,Math.max(0,Number(crit[c.id])||0)),0)*100)/100;return [['q2_f'+(i+1),g8LateScore(raw,record[G8_LATE_KEYS[i]])]];}));
 }
+function g8HasRubricScore(draft){
+  return G8_GAME_ASSESSMENTS.some(a=>draft.reviewed?.[a.id]===true||a.criteria.some(c=>Number(draft.rubricScores?.[a.id]?.criteria?.[c.id])>0));
+}
+
 dcBuildGradebookFields=function(record,quarter,grade=9){
   if(!g8IsGameCourse(quarter,grade))return g8BaseFields(record,quarter,grade);
   const fields=g8ReviewedFields(record,quarter,grade);
   /* Sumatif / Nilai akhir Q2 = the rubric "Nilai akhir" card (same draft, same formula), as soon as the rubric holds any score. */
   if(record?.courseId===G8_GAME_COURSE_ID){
     const draft=dcDraftFromStored(record,quarter,grade);
-    const hasScore=G8_GAME_ASSESSMENTS.some(a=>draft.reviewed?.[a.id]===true||a.criteria.some(c=>Number(draft.rubricScores?.[a.id]?.criteria?.[c.id])>0));
-    if(hasScore)fields.q2_sumatif=Number(dcFormatOneDecimal(dcCalculateSummary(draft,quarter,grade).finalScore));
+    if(g8HasRubricScore(draft))fields.q2_sumatif=Number(dcFormatOneDecimal(dcCalculateSummary(draft,quarter,grade).finalScore));
   }
   return fields;
 };
