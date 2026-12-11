@@ -23,6 +23,13 @@ const G9_VR_GRADING=Object.freeze({
     title:'VR Studio project 3 · BSD Image Textures + Lighting and Fog + tantangan',
     dueDate:'2026-11-08',penaltyPerDay:5,utcOffsetHours:7})
 });
+/* Sumatif components 04/05: no lateness calculator, only the student's submission (meeting 6 = final diorama). */
+const G9_VR_REVIEW_ONLY=Object.freeze({
+  vrDiorama:Object.freeze({key:'vrDiorama',label:'Final Project',number:'04',lessonId:6,assessmentId:'vrDiorama',reviewOnly:true,
+    title:'Final Project: VR Diorama · kiriman siswa pertemuan 6'}),
+  vrWalkthrough:Object.freeze({key:'vrWalkthrough',label:'Walkthrough',number:'05',lessonId:6,assessmentId:'vrWalkthrough',reviewOnly:true,
+    title:'Individual Walkthrough · buka diorama siswa (pertemuan 6) saat presentasi'})
+});
 /* Teacher due dates per VR Studio project (meeting); inclusive, end of day WIB.
  * Derived from G9_VR_GRADING; used for the "Terlambat" badge in the submission overview. */
 const G9_VR_LESSON_DUE=Object.freeze(Object.fromEntries(Object.values(G9_VR_GRADING).map(c=>[c.lessonId,c.dueDate])));
@@ -100,7 +107,7 @@ const G9VrMonitor=(()=>{
   let config=G9_VR_GRADING.q2_f1;
   const BY_LESSON=Object.fromEntries(Object.values(G9_VR_GRADING).map(c=>[c.lessonId,c])),BY_ASSESSMENT=Object.fromEntries(Object.values(G9_VR_GRADING).map(c=>[c.assessmentId,c]));
   const use=c=>{if(c)config=c;return config;};
-  const workspaceConfig=()=>BY_ASSESSMENT[typeof dcTeacherState!=='undefined'?dcTeacherState.selectedAssessmentId:'']||G9_VR_GRADING.q2_f1;
+  const workspaceConfig=()=>{const a=typeof dcTeacherState!=='undefined'?dcTeacherState.selectedAssessmentId:'';return BY_ASSESSMENT[a]||G9_VR_REVIEW_ONLY[a]||G9_VR_GRADING.q2_f1;};
   const esc=s=>(typeof escHtml==='function'?escHtml(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
   const students=()=>(typeof allSiswa!=='undefined'?allSiswa:[]).filter(s=>/^9/.test(String(s.kelas||'').trim()));
   const lesson=id=>progress[id]?.student?.lessons?.[config.lessonId]||null;
@@ -143,6 +150,12 @@ const G9VrMonitor=(()=>{
     return 'Total rubrik <b>'+esc(r?r.total:'—')+'</b> (steps '+esc(r?r.steps:'—')+'/70 + challenge '+esc(r?r.challenge:'—')+'/30) · tanggal dipakai <b>'+esc(c.completedOn)+'</b> ('+(c.dateSource==='manual'?'manual guru':'stempel kiriman CS.Report, WIB')+') · terlambat <b>'+esc(c.daysLate)+'</b> hari · nilai '+esc(config.label)+' <b>'+esc(c.suggested)+'</b>';}
   function renderEvidence(force=false){const target=typeof document!=='undefined'?document.getElementById('g9EvidencePanel'):null;if(!target||!G9VrRubric.isWorkspace())return;if(!force&&target.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
     use(workspaceConfig());const s=students().find(x=>x.id===dcTeacherState.studentId);if(!s){target.innerHTML='';return;}
+    if(config.reviewOnly){const n=viewId(s.id),row=lessonRow(s.id,n),sub=row?.submission,review=progress[s.id]?.teacher?.reviews?.[n],f=form(s),fb=(f.feedback&&f.feedback.lesson===n?f.feedback:null)||review||{};
+      target.innerHTML=STYLE+'<div class="g11-evidence"><h4>Kiriman siswa · '+esc(config.label)+' · '+esc(s.nama)+'</h4><p class="g11-evidence-caption">'+esc(config.title)+'. Periksa karya lalu isi rubrik di bawah dan tekan <b>Simpan penilaian</b>.</p>'+
+        (progressError?'<p class="g11-evidence-missing" role="alert">Bukti Firebase belum dapat dimuat. Muat ulang dashboard.</p>':'')+
+        '<label>Lihat bukti pertemuan<select class="g9vr-lesson">'+lessonOptions(s.id,n)+'</select></label>'+evidenceHTML(row,n)+
+        (sub?'<label>Feedback guru<textarea maxlength="2000" class="g9vr-feedback">'+esc(fb.message||'')+'</textarea></label><label>Status feedback<select class="g9vr-feedback-status"><option value="seen">Sudah dilihat</option><option value="needs_revision" '+(fb.status==='needs_revision'?'selected':'')+'>Perlu revisi</option><option value="accepted" '+(fb.status==='accepted'?'selected':'')+'>Diterima</option></select></label>'+(review&&review.sourceVersion!==sub.version?'<small>Feedback tersimpan untuk kiriman versi '+esc(review.sourceVersion)+'.</small>':'')+'<button type="button" class="dc-save-button g9vr-feedback-save" data-version="'+esc(sub.version)+'" data-lesson="'+esc(n)+'">Kirim feedback pertemuan '+esc(n)+'</button>':'')+'</div>';
+      bind(target,s);return;}
     const n=viewId(s.id),f1sub=lesson(s.id)?.submission,row=lessonRow(s.id,n),sub=row?.submission,review=progress[s.id]?.teacher?.reviews?.[n],f=form(s),kkm=kkmFor(s),fb=(f.feedback&&f.feedback.lesson===n?f.feedback:null)||review||{},meta=dcTeacherState.draft?.[config.metaKey];
     const stale=f1sub&&meta&&dcTeacherState.draft?.reviewed?.[config.assessmentId]===true&&Number(meta.sourceVersion||0)<Number(f1sub.version);
     target.innerHTML=STYLE+'<div class="g11-evidence"><h4>Bukti & nilai '+esc(config.label)+' (project '+esc(config.lessonId)+') · '+esc(s.nama)+'</h4><p class="g11-evidence-caption">'+esc(config.title)+'. Batas '+esc(dueText(config.dueDate))+' (akhir hari WIB). Terlambat −'+config.penaltyPerDay+'/hari, nilai minimal KKM '+esc(kkm)+'.</p>'+
@@ -155,8 +168,8 @@ const G9VrMonitor=(()=>{
     bind(target,s);}
   function bind(box,s){const f=form(s),q=sel=>box.querySelector(sel);
     const refresh=()=>{q('.g9vr-calc').innerHTML=calcText(s);q('.g9vr-apply').disabled=!calc(s).completedOn;};
-    q('.g9vr-date').addEventListener('input',e=>{f.manualDate=e.target.value;refresh();});
-    q('.g9vr-apply').addEventListener('click',()=>apply(s));
+    q('.g9vr-date')?.addEventListener('input',e=>{f.manualDate=e.target.value;refresh();});
+    q('.g9vr-apply')?.addEventListener('click',()=>apply(s));
     q('.g9vr-lesson').addEventListener('change',e=>{viewed[s.id+':'+config.key]=Number(e.target.value)||config.lessonId;renderEvidence(true);});
     const fb=q('.g9vr-feedback-save');if(fb){const remember=()=>{f.feedback={lesson:Number(fb.dataset.lesson),message:q('.g9vr-feedback').value,status:q('.g9vr-feedback-status').value};};q('.g9vr-feedback').addEventListener('input',remember);q('.g9vr-feedback-status').addEventListener('change',remember);fb.addEventListener('click',async()=>{fb.disabled=true;try{const teacher=await G9CloudIdentity.verifyTeacher();await db.ref('learningProgress').child(s.id).child('grade9Vr/teacher/reviews').child(String(fb.dataset.lesson)).set({message:q('.g9vr-feedback').value.slice(0,2000),status:q('.g9vr-feedback-status').value,sourceVersion:Number(fb.dataset.version),updatedAt:G9CloudIdentity.stamp(),updatedBy:teacher.uid});f.feedback=null;showAlert('Feedback VR Studio terkirim ke siswa. Nilai disimpan lewat rubrik.','success');}catch(e){showAlert('Feedback belum terkirim: '+esc(e.message),'danger');}finally{fb.disabled=false;}});}}
   function apply(s){try{if(dcTeacherState.saving)return;use(workspaceConfig());const A=config.assessmentId;
@@ -168,7 +181,7 @@ const G9VrMonitor=(()=>{
       const r=rubricParts();showAlert('Keterlambatan '+esc(config.label)+' '+esc(s.nama)+' diterapkan ('+plan.meta.daysLate+' hari). Nilai sekarang '+G9VrGrades.lateScore(r?r.total:0,plan.meta)+'. Tekan “Simpan penilaian” untuk menyimpan.','info');
     }catch(e){showAlert(esc(e.message),'warning');}}
   /** Open a student in the main rubric workspace (grade 9, Q2, project component 01–03). */
-  function open(id,key){if(key)use(G9_VR_GRADING[key]);if(typeof dcTeacherState==='undefined'||dcTeacherState.saving)return;if(dcTeacherState.dirty&&!window.confirm('Ada rubrik yang belum disimpan. Tetap membuka siswa ini?'))return;dcTeacherState.dirty=false;
+  function open(id,key){if(key)use(G9_VR_GRADING[key]||G9_VR_REVIEW_ONLY[key]);if(typeof dcTeacherState==='undefined'||dcTeacherState.saving)return;if(dcTeacherState.dirty&&!window.confirm('Ada rubrik yang belum disimpan. Tetap membuka siswa ini?'))return;dcTeacherState.dirty=false;
     changeDcAssessmentGrade(9);setQuarter(2);const g=document.getElementById('dcAssessmentGrade');if(g)g.value='9';if(typeof refreshAssessmentStudentOptions==='function')refreshAssessmentStudentOptions();
     dcTeacherState.studentId=id;const sel=document.getElementById('dcAssessmentStudent');if(sel)sel.value=id;dcTeacherState.selectedAssessmentId=config.assessmentId;loadDcAssessmentDraft();
     document.getElementById('dcAssessmentPanel')?.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -190,7 +203,7 @@ const G9VrMonitor=(()=>{
     root.innerHTML=(progressError?'<p class="g11-evidence-missing" role="alert">Bukti Firebase belum dapat dimuat. Muat ulang dashboard.</p>':'')+(list.map(s=>{const st=states.get(s.id),key=s.id+':'+n,open=expanded.has(key);
       return '<article class="g11-monitor-row g9vr-row"><div class="g9vr-row-main"><div><b>'+esc(s.nama)+'</b><small>'+esc(s.kelas)+(cfg?' · '+esc(reviewedF1(s)?cfg.label+' = '+(s[cfg.field]??'—'):cfg.label+' belum dinilai'):'')+'</small></div><div class="g9vr-state">'+stateHTML(st,s,n)+'</div><div class="g9vr-actions">'+(st.kind!=='none'?'<button type="button" class="dc-save-button g9vr-toggle" data-key="'+esc(key)+'" aria-expanded="'+open+'">'+(open?'Tutup form':'Lihat form')+'</button>':'')+'<button type="button" class="dc-save-button g9vr-open" data-student="'+esc(s.id)+'">Buka di rubrik</button></div></div>'+
         (open&&st.kind!=='none'?'<div class="g9vr-inline">'+(st.kind==='submitted'?'<h5>Form kiriman v'+esc(st.sub.version)+' · '+esc(wib(st.sub.submittedAt))+'</h5>'+formHTML(st.sub):'<h5>Draft online · belum diajukan</h5>'+formHTML(st.row))+'</div>':'')+'</article>';}).join('')||'<p class="g11-monitor-empty">Belum ada siswa kelas 9 yang sesuai filter.</p>');
-    root.querySelectorAll('.g9vr-open').forEach(b=>b.addEventListener('click',()=>{const c=cfg||G9_VR_GRADING.q2_f1;viewed[b.dataset.student+':'+c.key]=n;open(b.dataset.student,c.key);}));
+    root.querySelectorAll('.g9vr-open').forEach(b=>b.addEventListener('click',()=>{const c=cfg||(n===6?G9_VR_REVIEW_ONLY.vrDiorama:G9_VR_GRADING.q2_f1);viewed[b.dataset.student+':'+c.key]=n;open(b.dataset.student,c.key);}));
     root.querySelectorAll('.g9vr-toggle').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.key;if(expanded.has(k))expanded.delete(k);else expanded.add(k);render();}));
     renderEvidence();}
   function mount(){if(!document.getElementById('g9VrMonitorPanel'))return;document.getElementById('g9VrMonitorSearch').addEventListener('input',render);document.getElementById('g9VrMonitorClass').addEventListener('change',render);document.getElementById('g9VrMonitorFilter').addEventListener('change',e=>{filter=e.target.value;render();});
@@ -199,4 +212,4 @@ const G9VrMonitor=(()=>{
   function start(){if(started)return;started=true;mount();render();}
   return {start,render,renderEvidence,open,applyPlan,_evidenceHTML:evidenceHTML,_setView(id,n,key='q2_f1'){viewed[id+':'+key]=Number(n);},_use(key){use(G9_VR_GRADING[key]);},_setMonitorLesson(n){monitorLesson=Number(n)||1;},_lessonState:lessonState,_setForm(id,patch,key){if(key)use(G9_VR_GRADING[key]);const s=students().find(x=>x.id===id);if(s)Object.assign(form(s),patch);},onProgressError(e){progressError=String(e?.message||e||'error');render();},onProgress(value){progressError='';progress={};for(const [id,row]of Object.entries(value||{}))if(row?.grade9Vr)progress[id]=row.grade9Vr;render();},_state:()=>({progress,forms})};
 })();
-if(typeof window!=='undefined')Object.assign(window,{G9_VR_LESSON_DUE,G9_VR_LESSON_EVIDENCE,G9_VR_GRADING,G9_VR_COURSE_ID,G9VrGrades,G9VrRubric,G9VrMonitor});
+if(typeof window!=='undefined')Object.assign(window,{G9_VR_REVIEW_ONLY,G9_VR_LESSON_DUE,G9_VR_LESSON_EVIDENCE,G9_VR_GRADING,G9_VR_COURSE_ID,G9VrGrades,G9VrRubric,G9VrMonitor});
