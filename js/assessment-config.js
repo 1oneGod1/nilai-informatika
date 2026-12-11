@@ -1926,6 +1926,11 @@ const G10_COURSES = {
     description: "Kelas 10 | Q2 | Lima proyek BSD sampai Business Advertising, masing-masing 20% (F1-F5): steps BSD + hasil proyek; Website dan Blog juga menilai kelengkapan Planning Document.",
     assessments: G10_Q2_ASSESSMENTS,
     finalQuiz: null,
+    // Buku nilai mengikuti rubrik: Sumatif = kartu Nilai akhir (1 desimal) begitu ada skor;
+    // F hanya untuk proyek yang sudah bernilai (presentasi yang belum dinilai tetap kosong).
+    gradebookSummativeMode: "overall",
+    gradebookSummativeDecimals: 1,
+    gradebookScoredFormativeOnly: true,
   },
 };
 
@@ -2281,6 +2286,38 @@ function dcGetFormativeGradebookFieldCount(quarter, grade = 9) {
     : assessmentCount;
 }
 
+function dcAssessmentHasScore(record, assessment) {
+  const saved = record?.rubricScores?.[assessment.id]?.criteria || {};
+  return assessment.criteria.some((criterion) => Number(saved[criterion.id] || 0) > 0);
+}
+
+// Untuk course dengan gradebookScoredFormativeOnly: kolom F yang sudah berisi nilai dan
+// rubrik proyeknya tidak berubah pada penyimpanan ini tidak ditimpa (menjaga potongan
+// telat dan nilai ketetapan guru). Proyek yang rubriknya diubah mengikuti rubrik.
+function dcKeepUnchangedFormativeFields(fields, previousRecord, nextRecord, student, quarter, grade) {
+  const course = dcGetCourseConfig(quarter, grade);
+  if (!course?.gradebookScoredFormativeOnly || !fields) return fields;
+  const snapshot = (record, assessment) =>
+    JSON.stringify(
+      assessment.criteria.map((criterion) =>
+        Number(record?.rubricScores?.[assessment.id]?.criteria?.[criterion.id] || 0),
+      ),
+    );
+  course.assessments
+    .filter((assessment) => assessment.type === "Formatif")
+    .forEach((assessment, index) => {
+      const field = `q${Number(quarter)}_f${index + 1}`;
+      if (!Object.prototype.hasOwnProperty.call(fields, field)) return;
+      const current = student?.[field];
+      const hasValue =
+        current !== "" && current !== null && current !== undefined && Number.isFinite(Number(current));
+      if (hasValue && snapshot(previousRecord, assessment) === snapshot(nextRecord, assessment)) {
+        delete fields[field];
+      }
+    });
+  return fields;
+}
+
 function dcBuildFormativeGradebookFields(
   storedRecord,
   quarter,
@@ -2309,6 +2346,12 @@ function dcBuildFormativeGradebookFields(
       : formativeAssessments.map((assessment) => [assessment]);
 
   groupedAssessments.forEach((assessmentGroup, index) => {
+    if (
+      course.gradebookScoredFormativeOnly &&
+      !assessmentGroup.some((assessment) => dcAssessmentHasScore(storedRecord, assessment))
+    ) {
+      return;
+    }
     const groupTotals = assessmentGroup.reduce(
       (totals, assessment) => {
         const useQuiz = course.bsdUnderstandingWeight && assessment.id === "courseCompletion" &&
@@ -2387,6 +2430,7 @@ function dcBuildSummativeGradebookField(
         (score) => Number(score || 0) > 0,
       ) || storedOverallScore !== null;
     if (!hasAssessmentEvidence && !hasStoredEvidence) return {};
+    if (course.gradebookScoredFormativeOnly && !hasAssessmentEvidence) return {};
 
     const summary = dcCalculateSummary(
       dcDraftFromStored(storedRecord, normalizedQuarter, normalizedGrade, course),
@@ -2399,9 +2443,10 @@ function dcBuildSummativeGradebookField(
       : storedOverallScore;
     if (!Number.isFinite(overallScore)) return {};
     return {
-      [`q${normalizedQuarter}_sumatif`]: Number(
-        dcClampScore(overallScore, 100).toFixed(2),
-      ),
+      [`q${normalizedQuarter}_sumatif`]:
+        course.gradebookSummativeDecimals === 1
+          ? Number(dcFormatOneDecimal(dcClampScore(overallScore, 100)))
+          : Number(dcClampScore(overallScore, 100).toFixed(2)),
     };
   }
 

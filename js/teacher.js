@@ -376,7 +376,14 @@ function openGrade12TeacherPreview() {
 function getStudentAutoFormativeFields(student, quarter = activeQuarter) {
   const grade = getTeacherStudentGrade(student);
   if (grade === 10) {
-    if (Number(quarter) !== 1) return {};
+    if (Number(quarter) !== 1) {
+      // Q2+: Sumatif mengikuti kartu Nilai akhir rubrik; kolom F tetap dari buku nilai.
+      const storedRecord =
+        student?.digitalCitizenshipAssessment?.[`q${Number(quarter)}`];
+      return storedRecord && typeof dcBuildSummativeGradebookField === "function"
+        ? dcBuildSummativeGradebookField(storedRecord, quarter, grade)
+        : {};
+    }
     const savedFields = [1, 2].reduce((fields, index) => {
       const field = `q1_f${index}`;
       const value = student?.[field];

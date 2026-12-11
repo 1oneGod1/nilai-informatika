@@ -341,6 +341,16 @@ async function saveDcAssessment() {
       dcTeacherState.quarter,
       dcTeacherState.grade,
     );
+    if (typeof dcKeepUnchangedFormativeFields === "function") {
+      dcKeepUnchangedFormativeFields(
+        gradebookFields,
+        student.digitalCitizenshipAssessment?.[`q${dcTeacherState.quarter}`],
+        record,
+        student,
+        dcTeacherState.quarter,
+        dcTeacherState.grade,
+      );
+    }
     const formativeGradebookFields = Object.fromEntries(
       Object.entries(gradebookFields).filter(([field]) =>
         /^q\d+_f\d+$/.test(field),
