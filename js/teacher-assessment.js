@@ -218,6 +218,10 @@ function dcSetCriterionScore(assessmentId, criterionId, maximum, value, render =
     const summary=dcCalculateSummary(dcTeacherState.draft,dcTeacherState.quarter,dcTeacherState.grade);
     renderDcSummary(summary,allSiswa.find(s=>s.id===dcTeacherState.studentId));
     renderDcAssessmentNav(summary);
+    if (getCurrentDcCourse()?.reviewedFormativeOnly && dcTeacherState.selectedAssessmentId === assessmentId) {
+      const score = document.querySelector("#dcAssessmentContent .dc-unit-score > strong");
+      if (score) score.textContent = summary.rawScores[assessmentId] || 0;
+    }
     updateDcSaveState();
   }
 }
@@ -551,6 +555,7 @@ function renderDcAssessmentNav(summary) {
   const nav = document.getElementById("dcAssessmentNav");
   if (!nav) return;
   const items = dcVisibleAssessmentItems();
+  const showUnreviewedScore = getCurrentDcCourse()?.reviewedFormativeOnly === true;
   nav.innerHTML = items
     .map((assessment) => {
       const selected = dcTeacherState.selectedAssessmentId === assessment.id;
@@ -558,7 +563,7 @@ function renderDcAssessmentNav(summary) {
       let status = raw;
       const draft = dcTeacherState.draft;
       const reviewed = draft.reviewed?.[assessment.id] === true;
-      if (draft.reviewed && !reviewed) status = "Belum dinilai";
+      if (draft.reviewed && !reviewed && !(showUnreviewedScore && raw > 0)) status = "Belum dinilai";
       if (dcTeacherState.grade === 9 && dcTeacherState.quarter === 2 && getCurrentDcCourse()?.id === "codeYourOwnWorldVr") {
         const steps = assessment.groups?.find(group => group.id === "steps");
         const scores = draft.rubricScores[assessment.id]?.criteria || {};
