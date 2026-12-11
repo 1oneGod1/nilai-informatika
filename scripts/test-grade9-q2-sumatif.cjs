@@ -8,7 +8,7 @@ const card=draft=>run(`Number(dcFormatOneDecimal(dcCalculateSummary(${draft},2,9
 run(`var d=dcCreateEmptyDraft(2,9);Object.assign(d.rubricScores.vrFundamentals.criteria,{explore:20,setupAframe:50});var r=dcBuildStoredRecord(d,2,'t',9);var f=dcBuildGradebookFields(r,2,9);`);
 assert.equal(run('f.q2_sumatif'),card('dcDraftFromStored(r,2,9)'));
 assert.ok(run('f.q2_sumatif')>0);
-assert.equal(run(`Object.hasOwn(f,'q2_f1')`),false,'unreviewed F1 stays out of the gradebook');
+assert.equal(run('f.q2_f1'),70,'scored F1 follows the rubric even before it is marked checked');
 // Reviewed formatives + one summative scored: still mirrors the card, with one decimal.
 run(`d.reviewed.vrFundamentals=true;Object.assign(d.rubricScores.modelsAnimation.criteria,{modeling:44});d.rubricScores.vrDiorama.criteria.model=20;r=dcBuildStoredRecord(d,2,'t',9);f=dcBuildGradebookFields(r,2,9);`);
 assert.equal(run('f.q2_sumatif'),card('dcDraftFromStored(r,2,9)'));

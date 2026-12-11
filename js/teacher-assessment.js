@@ -536,6 +536,7 @@ function renderDcAssessmentPanel() {
       ${starterCodeHtml}
       <div class="dc-rubric-guide"><span><i class="fas fa-check-square"></i> Centang untuk poin penuh</span><span><i class="fas fa-keyboard"></i> Isi poin untuk nilai parsial</span><span><i class="fas fa-user-pen"></i> Versi siswa dan kalimat lengkap wajib</span></div>
       <div class="dc-criteria-list">${criteriaHtml}</div>
+      ${typeof G9VrRubric !== "undefined" && G9VrRubric.isWorkspace() ? '<div id="g9DeductionPanel"></div>' : ''}
       ${course.gradingVersion || course.reviewedFormativeOnly || (dcTeacherState.draft.reviewed && assessment.id in dcTeacherState.draft.reviewed) ? '<label class="dc-criterion-check"><input type="checkbox" '+(dcTeacherState.draft.reviewed?.[assessment.id]===true?'checked':'')+' data-assessment="'+assessment.id+'" onchange="dcSetAssessmentReviewed(this.dataset.assessment,this.checked)" /><span>Komponen sudah diperiksa guru (nilai 0 juga harus ditandai)</span></label>' : ''}
       <label class="dc-teacher-note"><span>Catatan guru</span><textarea oninput="dcSetAssessmentNote('${assessment.id}',this.value)" placeholder="Kekuatan, hal yang perlu diperbaiki, atau tindak lanjut…">${escHtml(assessmentDraft.note || "")}</textarea></label>
     </section>`;
@@ -543,6 +544,7 @@ function renderDcAssessmentPanel() {
   if(course.reviewedFormativeOnly&&typeof G8Submissions!=="undefined")G8Submissions.render();
   if(course.reviewedFormativeOnly&&typeof G8ProjectMonitor!=="undefined")G8ProjectMonitor.renderCalc(true);
   if(typeof G9VrMonitor!=="undefined")G9VrMonitor.renderEvidence();
+  if(typeof G9VrMonitor!=="undefined"&&G9VrMonitor.renderDeduction)G9VrMonitor.renderDeduction();
 }
 
 function renderDcAssessmentNav(summary) {

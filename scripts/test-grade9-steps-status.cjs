@@ -11,7 +11,7 @@ function draw(){renderDcAssessmentNav(dcCalculateSummary(dcTeacherState.draft,2,
 assert.match(nav.innerHTML,/Steps dinilai · 70\/70/);
 assert.match(nav.innerHTML,/Steps dinilai · 44\/70/);
 assert.equal((nav.innerHTML.match(/Belum dinilai/g)||[]).length,3);
-assert.equal(run(`Object.hasOwn(dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'test',9),2,9),'q2_f1')`),false);
+assert.equal(run(`dcBuildGradebookFields(dcBuildStoredRecord(dcTeacherState.draft,2,'test',9),2,9).q2_f1`),70);
 run(`dcTeacherState.draft.reviewed.vrFundamentals=true;draw();`);
 assert.match(nav.innerHTML,/<b>70<\/b>/);
 assert.doesNotMatch(nav.innerHTML,/Steps dinilai · 70\/70/);

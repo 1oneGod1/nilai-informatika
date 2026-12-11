@@ -80,25 +80,40 @@ const G9VrRubric=(()=>{
   const ready=()=>typeof dcCreateEmptyDraft==='function'&&typeof dcGetCourseConfig==='function';
   const isVr=(quarter,grade,override=null)=>(override||(ready()?dcGetCourseConfig(quarter,grade):null))?.id===G9_VR_COURSE_ID;
   const ids=()=>(dcGetCourseConfig(2,9)?.assessments||[]).map(a=>a.id);
+  const round2=n=>Math.round(Number(n)*100)/100;
+  const BY_ASSESSMENT_ID=Object.fromEntries(Object.values(G9_VR_GRADING).map(c=>[c.assessmentId,c]));
+  /* Manual point deduction per project (0–100) with the teacher's reason. */
+  function cleanDeductions(v){const out={};for(const [id,x] of Object.entries(v&&typeof v==='object'?v:{})){const points=Math.min(100,Math.max(0,round2(Number(x?.points)||0))),reason=String(x?.reason||'').slice(0,300);if(points>0||reason.trim())out[id]={points,reason};}return out;}
+  const deductionPoints=(draft,id)=>cleanDeductions(draft?.deductions)[id]?.points||0;
   function install(){
     if(!ready()||install.done)return;install.done=true;
-    const baseCreate=dcCreateEmptyDraft,baseRead=dcDraftFromStored,baseRecord=dcBuildStoredRecord,baseFields=dcBuildGradebookFields,baseFormative=dcBuildFormativeGradebookFields;
-    dcCreateEmptyDraft=function(quarter=1,grade=9,override=null){const d=baseCreate(quarter,grade,override);if(isVr(quarter,grade,override))d.reviewed=Object.fromEntries(ids().map(id=>[id,false]));return d;};
-    dcDraftFromStored=function(stored,quarter=1,grade=9,override=null){const d=baseRead(stored,quarter,grade,override);if(isVr(quarter,grade,override)){d.reviewed=Object.fromEntries(ids().map(id=>[id,stored?.reviewed?.[id]===true]));for(const c of Object.values(G9_VR_GRADING))if(stored?.[c.metaKey])d[c.metaKey]=JSON.parse(JSON.stringify(stored[c.metaKey]));}return d;};
-    dcBuildStoredRecord=function(draft,quarter,updatedBy,grade=9){const r=baseRecord(draft,quarter,updatedBy,grade);if(isVr(quarter,grade)){r.reviewed={...(draft.reviewed||{})};for(const c of Object.values(G9_VR_GRADING)){if(draft[c.metaKey]&&draft.reviewed?.[c.assessmentId]===true)r[c.metaKey]=JSON.parse(JSON.stringify(draft[c.metaKey]));else delete r[c.metaKey];}}return r;};
+    const baseCreate=dcCreateEmptyDraft,baseRead=dcDraftFromStored,baseRecord=dcBuildStoredRecord,baseFields=dcBuildGradebookFields,baseFormative=dcBuildFormativeGradebookFields,baseSummary=dcCalculateSummary;
+    dcCreateEmptyDraft=function(quarter=1,grade=9,override=null){const d=baseCreate(quarter,grade,override);if(isVr(quarter,grade,override)){d.reviewed=Object.fromEntries(ids().map(id=>[id,false]));d.deductions={};}return d;};
+    dcDraftFromStored=function(stored,quarter=1,grade=9,override=null){const d=baseRead(stored,quarter,grade,override);if(isVr(quarter,grade,override)){d.reviewed=Object.fromEntries(ids().map(id=>[id,stored?.reviewed?.[id]===true]));for(const c of Object.values(G9_VR_GRADING))if(stored?.[c.metaKey])d[c.metaKey]=JSON.parse(JSON.stringify(stored[c.metaKey]));d.deductions=cleanDeductions(stored?.deductions);}return d;};
+    /* One score per project: rubric criteria total, then lateness (max(KKM, total − 5×days) for reviewed
+     * F1–F3 with lateness data), then the teacher's manual point deduction. This adjusted score is the
+     * "Nilai proyek", feeds Nilai akhir, and is exactly what goes to the Buku Nilai. */
+    dcCalculateSummary=function(draft,quarter=1,grade=9,override=null){const s=baseSummary(draft,quarter,grade,override);if(!draft||!isVr(quarter,grade,override))return s;
+      const course=override||dcGetCourseConfig(quarter,grade);let formative=0,summative=0;const adjustments={};
+      for(const a of course.assessments){const total=Number(s.rawScores[a.id])||0,c=BY_ASSESSMENT_ID[a.id],meta=c&&draft.reviewed?.[a.id]===true?draft[c.metaKey]:null;
+        const late=meta&&total>0?G9VrGrades.lateScore(total,meta):total,manual=deductionPoints(draft,a.id),score=Math.max(0,round2(late-manual));
+        adjustments[a.id]={total:round2(total),late:round2(late-total),daysLate:meta?Number(meta.daysLate)||0:null,manual,reason:String(draft.deductions?.[a.id]?.reason||''),score};
+        s.rawScores[a.id]=score;const contribution=score*Number(a.weight||0)/100;s.contributions[a.id]=contribution;if(a.type==='Formatif')formative+=contribution;else summative+=contribution;}
+      s.formative=Number(formative.toFixed(2));s.summative=Number(summative.toFixed(2));s.finalScore=Number((formative+summative).toFixed(2));s.adjustments=adjustments;return s;};
+    dcBuildStoredRecord=function(draft,quarter,updatedBy,grade=9){const r=baseRecord(draft,quarter,updatedBy,grade);if(isVr(quarter,grade)){r.reviewed={...(draft.reviewed||{})};for(const c of Object.values(G9_VR_GRADING)){if(draft[c.metaKey]&&draft.reviewed?.[c.assessmentId]===true)r[c.metaKey]=JSON.parse(JSON.stringify(draft[c.metaKey]));else delete r[c.metaKey];}const ded=cleanDeductions(draft.deductions);if(Object.keys(ded).length)r.deductions=ded;else delete r.deductions;}return r;};
+    /* F1–F3 = the adjusted project score as soon as the project has any rubric score (or is marked checked). */
     const filter=(record,quarter,grade,fields)=>{if(!isVr(quarter,grade))return fields;const out={...fields},rev=record?.reviewed||{};
-      for(const [id,field] of G9_VR_FORMATIVE)if(rev[id]!==true)delete out[field];
-      /* Idempotent (both wrappers may run): always start from the stored rubric total. */
-      for(const c of Object.values(G9_VR_GRADING))if(rev[c.assessmentId]===true&&(c.field in out)&&record?.[c.metaKey]){const crit=record?.rubricScores?.[c.assessmentId]?.criteria||{},raw=Math.round(Object.values(crit).reduce((n,v)=>n+(Number(v)||0),0)*100)/100;out[c.field]=G9VrGrades.lateScore(raw,record[c.metaKey]);}
-      if(!G9_VR_SUMMATIVE.every(id=>rev[id]===true))delete out['q'+Number(quarter)+'_sumatif'];return out;};
+      const d=dcDraftFromStored(record,quarter,grade),s=dcCalculateSummary(d,quarter,grade);
+      for(const [id,field] of G9_VR_FORMATIVE){const scored=rev[id]===true||Object.values(d.rubricScores?.[id]?.criteria||{}).some(v=>Number(v)>0);if(scored)out[field]=s.rawScores[id];else delete out[field];}
+      delete out['q'+Number(quarter)+'_sumatif'];return out;};
     /* Sumatif / Nilai akhir Q2 = the rubric final-score card (same draft, same formula), as soon as the rubric holds any score. */
     const finalField=(record,quarter,grade)=>{if(!isVr(quarter,grade)||!record)return {};const d=dcDraftFromStored(record,quarter,grade);const course=dcGetCourseConfig(quarter,grade);const any=course.assessments.some(a=>d.reviewed?.[a.id]===true||a.criteria.some(c=>Number(d.rubricScores?.[a.id]?.criteria?.[c.id])>0));return any?{['q'+Number(quarter)+'_sumatif']:Number(dcFormatOneDecimal(dcCalculateSummary(d,quarter,grade).finalScore))}:{};};
     dcBuildGradebookFields=function(record,quarter,grade=9){return {...filter(record,quarter,grade,baseFields(record,quarter,grade)),...finalField(record,quarter,grade)};};
     dcBuildFormativeGradebookFields=function(record,quarter,grade=9){return filter(record,quarter,grade,baseFormative(record,quarter,grade));};
-    if(typeof window!=='undefined')Object.assign(window,{dcCreateEmptyDraft,dcDraftFromStored,dcBuildStoredRecord,dcBuildGradebookFields,dcBuildFormativeGradebookFields});
+    if(typeof window!=='undefined')Object.assign(window,{dcCreateEmptyDraft,dcDraftFromStored,dcBuildStoredRecord,dcBuildGradebookFields,dcBuildFormativeGradebookFields,dcCalculateSummary});
   }
   const isWorkspace=()=>typeof dcTeacherState!=='undefined'&&dcTeacherState.grade===9&&dcTeacherState.quarter===2&&isVr(2,9);
-  return {install,isVr,isWorkspace};
+  return {install,isVr,isWorkspace,cleanDeductions};
 })();
 G9VrRubric.install();
 
@@ -172,6 +187,18 @@ const G9VrMonitor=(()=>{
     q('.g9vr-apply')?.addEventListener('click',()=>apply(s));
     q('.g9vr-lesson').addEventListener('change',e=>{viewed[s.id+':'+config.key]=Number(e.target.value)||config.lessonId;renderEvidence(true);});
     const fb=q('.g9vr-feedback-save');if(fb){const remember=()=>{f.feedback={lesson:Number(fb.dataset.lesson),message:q('.g9vr-feedback').value,status:q('.g9vr-feedback-status').value};};q('.g9vr-feedback').addEventListener('input',remember);q('.g9vr-feedback-status').addEventListener('change',remember);fb.addEventListener('click',async()=>{fb.disabled=true;try{const teacher=await G9CloudIdentity.verifyTeacher();await db.ref('learningProgress').child(s.id).child('grade9Vr/teacher/reviews').child(String(fb.dataset.lesson)).set({message:q('.g9vr-feedback').value.slice(0,2000),status:q('.g9vr-feedback-status').value,sourceVersion:Number(fb.dataset.version),updatedAt:G9CloudIdentity.stamp(),updatedBy:teacher.uid});f.feedback=null;showAlert('Feedback VR Studio terkirim ke siswa. Nilai disimpan lewat rubrik.','success');}catch(e){showAlert('Feedback belum terkirim: '+esc(e.message),'danger');}finally{fb.disabled=false;}});}}
+  /* "Pengurangan poin" box under the rubric criteria: total → lateness → manual deduction → Nilai proyek. */
+  function renderDeduction(){const box=typeof document!=='undefined'?document.getElementById('g9DeductionPanel'):null;if(!box||!G9VrRubric.isWorkspace())return;
+    const A=dcTeacherState.selectedAssessmentId,s=dcCalculateSummary(dcTeacherState.draft,2,9),adj=s.adjustments?.[A];if(!adj){box.innerHTML='';return;}
+    const ded=dcTeacherState.draft.deductions?.[A]||{},fmt=n=>(n>0?'+':n<0?'−':'')+Math.abs(n),field={vrFundamentals:'F1',modelsAnimation:'F2',interactiveVr:'F3'}[A];
+    box.innerHTML='<style>#g9DeductionPanel{margin:12px 0}#g9DeductionPanel .g9d{border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.06);border-radius:12px;padding:10px 14px}#g9DeductionPanel .g9d-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(148,163,184,.2)}#g9DeductionPanel .g9d-row:last-child{border-bottom:0}#g9DeductionPanel input{color:#e2e8f0;background:#111827;border:1px solid #475569;border-radius:8px;padding:6px 8px}#g9DeductionPanel .g9d-in{display:grid;grid-template-columns:110px 1fr;gap:8px;width:100%}#g9DeductionPanel .g9d-total b{font-size:1.2em;color:#a3e635}</style>'+
+      '<div class="g9d"><h5>Pengurangan poin</h5>'+
+      '<div class="g9d-row"><span>Total kriteria rubrik</span><b>'+esc(adj.total)+'</b></div>'+
+      (adj.daysLate!==null?'<div class="g9d-row"><span>Keterlambatan '+esc(adj.daysLate)+' hari (−5/hari, minimal KKM)</span><b>'+esc(adj.late?fmt(adj.late):'0')+'</b></div>':'')+
+      '<div class="g9d-row"><div style="width:100%"><span>Pengurangan lain jika ada masalah (poin + alasan)</span><div class="g9d-in"><input type="number" min="0" max="100" step="1" class="g9vr-deduct-points" aria-label="Poin pengurangan" value="'+esc(ded.points||0)+'"><input type="text" maxlength="300" class="g9vr-deduct-reason" aria-label="Alasan pengurangan" placeholder="mis. plagiasi aset, tautan rusak, kirim ulang terlambat" value="'+esc(ded.reason||'')+'"></div></div><b>'+(adj.manual?'−'+esc(adj.manual):'0')+'</b></div>'+
+      '<div class="g9d-row g9d-total"><span>Nilai proyek'+(field?' → Buku Nilai '+field:' → Nilai akhir')+'</span><b>'+esc(adj.score)+'</b></div></div>';
+    const set=()=>{const p=box.querySelector('.g9vr-deduct-points'),r=box.querySelector('.g9vr-deduct-reason');dcTeacherState.draft.deductions={...(dcTeacherState.draft.deductions||{}),[A]:{points:Math.min(100,Math.max(0,Number(p.value)||0)),reason:r.value.slice(0,300)}};dcTeacherState.dirty=true;if(typeof updateDcSaveState==='function')updateDcSaveState();renderDcAssessmentPanel();};
+    box.querySelector('.g9vr-deduct-points').addEventListener('change',set);box.querySelector('.g9vr-deduct-reason').addEventListener('change',set);}
   function apply(s){try{if(dcTeacherState.saving)return;use(workspaceConfig());const A=config.assessmentId;
       const plan=applyPlan(s,config.key);
       const prev=String(dcTeacherState.draft.rubricScores[A]?.note||'').split('\n').filter(l=>!l.startsWith(config.label+' VR: ')).join('\n').trim();
@@ -210,6 +237,6 @@ const G9VrMonitor=(()=>{
     const ls=document.getElementById('g9VrMonitorLesson');if(ls){ls.innerHTML=Object.keys(G9_VR_LESSON_EVIDENCE).map(k=>'<option value="'+k+'">Pertemuan '+k+' · '+esc(G9_VR_LESSON_EVIDENCE[k].title)+'</option>').join('');ls.value=String(monitorLesson);ls.addEventListener('change',e=>{monitorLesson=Number(e.target.value)||1;render();});}
     document.getElementById('g9VrMonitorSort')?.addEventListener('change',e=>{sortBy=e.target.value;render();});}
   function start(){if(started)return;started=true;mount();render();}
-  return {start,render,renderEvidence,open,applyPlan,_evidenceHTML:evidenceHTML,_setView(id,n,key='q2_f1'){viewed[id+':'+key]=Number(n);},_use(key){use(G9_VR_GRADING[key]);},_setMonitorLesson(n){monitorLesson=Number(n)||1;},_lessonState:lessonState,_setForm(id,patch,key){if(key)use(G9_VR_GRADING[key]);const s=students().find(x=>x.id===id);if(s)Object.assign(form(s),patch);},onProgressError(e){progressError=String(e?.message||e||'error');render();},onProgress(value){progressError='';progress={};for(const [id,row]of Object.entries(value||{}))if(row?.grade9Vr)progress[id]=row.grade9Vr;render();},_state:()=>({progress,forms})};
+  return {start,render,renderEvidence,renderDeduction,open,applyPlan,_evidenceHTML:evidenceHTML,_setView(id,n,key='q2_f1'){viewed[id+':'+key]=Number(n);},_use(key){use(G9_VR_GRADING[key]);},_setMonitorLesson(n){monitorLesson=Number(n)||1;},_lessonState:lessonState,_setForm(id,patch,key){if(key)use(G9_VR_GRADING[key]);const s=students().find(x=>x.id===id);if(s)Object.assign(form(s),patch);},onProgressError(e){progressError=String(e?.message||e||'error');render();},onProgress(value){progressError='';progress={};for(const [id,row]of Object.entries(value||{}))if(row?.grade9Vr)progress[id]=row.grade9Vr;render();},_state:()=>({progress,forms})};
 })();
 if(typeof window!=='undefined')Object.assign(window,{G9_VR_REVIEW_ONLY,G9_VR_LESSON_DUE,G9_VR_LESSON_EVIDENCE,G9_VR_GRADING,G9_VR_COURSE_ID,G9VrGrades,G9VrRubric,G9VrMonitor});
